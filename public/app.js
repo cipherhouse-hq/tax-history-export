@@ -35,12 +35,22 @@ function downloadTextFile(filename, text, mimeType = "text/csv;charset=utf-8") {
 }
 
 function showError(el, msg) {
+  if (!el) return;
   el.textContent = msg;
   el.classList.remove("hidden");
 }
 
 function hideEl(el) {
+  if (!el) return;
   el.classList.add("hidden");
+}
+
+function escapeHtml(val) {
+  return String(val ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 async function trackMetricEvent(eventName) {
@@ -69,39 +79,40 @@ document.addEventListener("click", (event) => {
 
 function renderSummaryMetrics(summary) {
   const container = $("summary-metrics");
+  if (!container) return;
   const dateRange =
     summary.dateRangeStartUtc && summary.dateRangeEndUtc
-      ? `${summary.dateRangeStartUtc.slice(0, 10)} → ${summary.dateRangeEndUtc.slice(0, 10)}`
+      ? `${summary.dateRangeStartUtc.slice(0, 10)} to ${summary.dateRangeEndUtc.slice(0, 10)}`
       : "No events in range";
 
   const cards = [
     {
-      label: "Fills Fetched",
+      label: "Fills fetched",
       value: fmtInt(summary.fillCount),
       sub: `${fmtInt(summary.perpFillCount)} perp · ${fmtInt(summary.spotFillCount)} spot`
     },
     {
-      label: "Funding & Ledger Rows",
+      label: "Funding & ledger rows",
       value: `${fmtInt(summary.fundingCount)} / ${fmtInt(summary.ledgerCount)}`,
-      sub: `Range: ${dateRange}`
+      sub: dateRange
     },
     {
-      label: "Closed Realized PnL",
+      label: "Closed realized PnL",
       value: fmtUsd(summary.totalClosedPnlUsdc),
-      sub: `Volume: ${fmtUsd(summary.totalVolumeUsd)}`
+      sub: `Volume ${fmtUsd(summary.totalVolumeUsd)}`
     },
     {
-      label: "Net Funding (USDC)",
+      label: "Net funding (USDC)",
       value: fmtUsd(summary.netFundingUsdc),
       sub: `+${fmtUsd(summary.totalFundingReceivedUsdc)} / -${fmtUsd(summary.totalFundingPaidUsdc)}`
     },
     {
-      label: "Net Fees (USDC)",
+      label: "Net fees (USDC)",
       value: fmtUsd(summary.netFeesUsdc),
       sub: `Paid ${fmtUsd(summary.totalFeesPaidUsdc)} · Rebates ${fmtUsd(summary.totalMakerRebatesUsdc)}`
     },
     {
-      label: "Net Realized (PnL - Fees + Funding)",
+      label: "Net realized (PnL - fees + funding)",
       value: fmtUsd(summary.netRealizedUsdc),
       sub: `Deposits ${fmtUsd(summary.totalDepositsUsdc)} · Withdrawals ${fmtUsd(summary.totalWithdrawalsUsdc)}`
     }
@@ -119,44 +130,45 @@ function renderSummaryMetrics(summary) {
     .join("");
 }
 
-function renderTruncationBanner(truncation) {
-  const banner = $("truncation-banner");
-  banner.className = "banner";
+function renderTruncationBanner(truncation, summary) {
+  const el = $("truncation-banner");
+  if (!el) return;
+  el.className = "audit-line";
+
   if (truncation.isTruncated) {
-    banner.classList.add("banner-warn");
-    banner.innerHTML = `
-      <strong>Truncation Warning — Incomplete Public Fill History</strong>
-      ${truncation.warningMessage}
-      <div class="mono" style="margin-top:6px;font-size:12.5px;">
-        Earliest available fill: ${truncation.earliestFillUtc?.slice(0, 10) || "none"} ·
-        Earliest funding: ${truncation.earliestFundingUtc?.slice(0, 10) || "none"} ·
-        Earliest ledger: ${truncation.earliestLedgerUtc?.slice(0, 10) || "none"}
-      </div>
-    `;
+    el.classList.add("status-warn");
+    const gapStart =
+      truncation.earliestAccountActivityUtc?.slice(0, 10) ||
+      truncation.earliestFundingUtc?.slice(0, 10) ||
+      truncation.earliestLedgerUtc?.slice(0, 10) ||
+      "earlier history";
+    const gapEnd = truncation.earliestFillUtc?.slice(0, 10) || "recent fills";
+    el.textContent = `Fills truncated: Hyperliquid no longer returns ${gapStart} to ${gapEnd}.`;
   } else {
-    banner.classList.add("banner-ok");
-    banner.innerHTML = `
-      <strong>Truncation Audit Passed — Complete Public Fill History</strong>
-      No missing fill gap detected between your earliest funding/ledger entry (${truncation.earliestAccountActivityUtc?.slice(0, 10) || "n/a"}) and your earliest available fill (${truncation.earliestFillUtc?.slice(0, 10) || "n/a"}).
-    `;
+    const start =
+      truncation.earliestFillUtc?.slice(0, 10) ||
+      summary?.dateRangeStartUtc?.slice(0, 10) ||
+      "n/a";
+    const end = summary?.dateRangeEndUtc?.slice(0, 10) || "present";
+    el.textContent = `Fills complete from ${start} to ${end}.`;
   }
 }
 
 const AWAKEN_REFERRAL_URL = "https://awaken.tax/signup?ref=rluas1e7";
 const AWAKEN_REFERRAL_HTML =
-  `Need an Awaken account? <a href="${AWAKEN_REFERRAL_URL}" target="_blank" rel="sponsored noopener" data-awaken-ref>Sign up for Awaken</a>. Referral link: if you sign up for a paid Awaken plan through it, CipherHouse earns a commission and you get $30 off (Fish tier or above). Our export works the same with or without it.`;
+  `Need an Awaken account? <a href="${AWAKEN_REFERRAL_URL}" target="_blank" rel="sponsored noopener" data-awaken-ref>Sign up for Awaken</a> (referral link: CipherHouse earns a commission on paid plans and you get $30 off Fish tier or above; exports work identically without it).`;
 
 const FORMAT_IMPORT_HINTS = {
   koinly:
-    "<strong>Koinly import path:</strong> Create a custom Exchange wallet named Hyperliquid → Import from file. Hyperunit 1:1 wrapped tokens (e.g. UBTC → BTC) are mapped with Hyperliquid USD Net Worth populated.",
+    "Koinly: create a custom Exchange wallet named Hyperliquid and import this file. Hyperunit 1:1 wrapped tokens (UBTC to BTC, etc.) are mapped with USD Net Worth populated.",
   awaken:
-    `<strong>Awaken Perpetuals import path:</strong> Import this file via <strong>General Perpetuals</strong> (not "Hyperliquid"). Upload the separate <strong>Awaken Transfers</strong> file below for spot trades and ledger transfers. ${AWAKEN_REFERRAL_HTML}`,
+    `Awaken Perpetuals: import via General Perpetuals (not Hyperliquid), and upload the separate Awaken Transfers file for spot trades and transfers. ${AWAKEN_REFERRAL_HTML}`,
   awaken_standard:
-    `<strong>Awaken Transfers (Standard) import path:</strong> Import this second file via <strong>Hyperliquid CSV</strong> (or General Exchange/Blockchain CSV) so spot trades, deposits, withdrawals, and transfers are recorded alongside your perpetuals. ${AWAKEN_REFERRAL_HTML}`,
+    `Awaken Transfers (Standard): import via Hyperliquid CSV (or General Exchange/Blockchain CSV) alongside your Perpetuals file. ${AWAKEN_REFERRAL_HTML}`,
   cointracker:
-    "<strong>CoinTracker import path:</strong> Add wallet → CSV (CSV-Only) and upload this 8-column file. Hyperunit 1:1 wrapped tokens (e.g. UBTC → BTC) are mapped so CoinTracker prices them accurately.",
+    "CoinTracker: add wallet -> CSV (CSV-Only) and upload this 8-column file. Hyperunit 1:1 wrapped tokens (UBTC to BTC, etc.) are mapped for pricing.",
   generic:
-    "<strong>Generic Audit CSV:</strong> Raw CPA/spreadsheet ledger preserving original Hyperliquid tickers (e.g. UBTC), signed fees/rebates, split flip legs, and exact net USDC deltas."
+    "Generic CSV: raw CPA/spreadsheet ledger preserving original Hyperliquid tickers, signed fees/rebates, split flip legs, and net USDC deltas."
 };
 
 function renderPreviewTable(format) {
@@ -164,13 +176,18 @@ function renderPreviewTable(format) {
   const preview = state.previewData.previews[format];
   if (!preview) return;
 
-  $("preview-row-meta").textContent = `Showing ${preview.previewRowCount} of ${fmtInt(preview.totalRows)} rows`;
+  const metaEl = $("preview-row-meta");
+  if (metaEl) {
+    metaEl.textContent = `Showing ${preview.previewRowCount} of ${fmtInt(preview.totalRows)} rows`;
+  }
+
   const hintEl = $("format-import-hint");
   if (hintEl) {
     hintEl.innerHTML = FORMAT_IMPORT_HINTS[format] || "";
   }
 
   const table = $("preview-table");
+  if (!table) return;
   const thead = table.querySelector("thead");
   const tbody = table.querySelector("tbody");
 
@@ -184,19 +201,14 @@ function renderPreviewTable(format) {
   }
 }
 
-function escapeHtml(val) {
-  return String(val ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
 function updatePayPanelPricing(pricing) {
   if (!pricing) return;
-  $("pay-network-label").textContent = `${pricing.chainLabel} (${pricing.network})`;
-  $("pay-to-addr").textContent = pricing.payTo;
-  $("pay-asset-addr").textContent = pricing.asset;
+  const netEl = $("pay-network-label");
+  const toEl = $("pay-to-addr");
+  const assetEl = $("pay-asset-addr");
+  if (netEl) netEl.textContent = `${pricing.chainLabel} (${pricing.network})`;
+  if (toEl) toEl.textContent = pricing.payTo;
+  if (assetEl) assetEl.textContent = pricing.asset;
 }
 
 async function runPreview(address, year) {
@@ -217,10 +229,12 @@ async function runPreview(address, year) {
 
     state.previewData = data;
     state.unlockedBundle = null;
+    hideEl($("empty-sample"));
     hideEl($("unlocked-downloads"));
     hideEl($("pay-status-banner"));
+    hideEl($("pay-step-panel"));
 
-    renderTruncationBanner(data.truncation);
+    renderTruncationBanner(data.truncation, data.summary);
     renderSummaryMetrics(data.summary);
     renderPreviewTable(state.activeFormat);
     updatePayPanelPricing(data.pricing);
@@ -230,14 +244,14 @@ async function runPreview(address, year) {
     showError(errEl, err instanceof Error ? err.message : String(err));
   } finally {
     btn.disabled = false;
-    btn.textContent = "Run Free Preview";
+    btn.textContent = "Run free preview";
   }
 }
 
 async function fetchPaidBundle(paymentHeaderValue) {
   if (!state.previewData) return;
   const statusEl = $("pay-status-banner");
-  statusEl.className = "banner banner-info";
+  statusEl.className = "status-line";
   statusEl.textContent = "Verifying Base USDC payment and generating all 5 full CSV files...";
   statusEl.classList.remove("hidden");
 
@@ -253,7 +267,7 @@ async function fetchPaidBundle(paymentHeaderValue) {
     );
     const data = await res.json();
     if (!res.ok) {
-      statusEl.className = "banner banner-error";
+      statusEl.className = "status-line status-error";
       statusEl.textContent = data.error || data.reason || `Payment verification failed (HTTP ${res.status})`;
       return;
     }
@@ -264,20 +278,18 @@ async function fetchPaidBundle(paymentHeaderValue) {
     const basescan = state.previewData.pricing?.basescanBaseUrl || "https://basescan.org";
     const txHash = data.payment?.txHash || "";
     const txLink = txHash
-      ? `<a href="${basescan}/tx/${txHash}" target="_blank" rel="noopener noreferrer">${txHash.slice(0, 14)}...${txHash.slice(-8)}</a>`
+      ? `<a class="mono" href="${basescan}/tx/${txHash}" target="_blank" rel="noopener noreferrer">${txHash.slice(0, 14)}...${txHash.slice(-8)}</a>`
       : "confirmed";
 
-    $("unlocked-receipt-banner").innerHTML = `
-      <strong>Payment Confirmed — All 5 Full CSV Files Ready</strong>
-      Verified 5.00 USDC payment (${txLink}). For Awaken, import <strong>Awaken Perpetuals</strong> via "General Perpetuals" and <strong>Awaken Transfers</strong> via "Hyperliquid CSV".
-    `;
+    $("unlocked-receipt-banner").innerHTML =
+      `Payment confirmed (${txLink}). All 5 full CSV files are ready below. For Awaken, import Awaken Perpetuals via General Perpetuals and Awaken Transfers via Hyperliquid CSV.`;
 
     const labels = {
       koinly: "Download Koinly Universal CSV",
-      awaken: "Download Awaken Perpetuals CSV (General Perpetuals)",
-      awaken_standard: "Download Awaken Transfers CSV (Standard / Hyperliquid)",
+      awaken: "Download Awaken Perpetuals CSV",
+      awaken_standard: "Download Awaken Transfers CSV",
       cointracker: "Download CoinTracker CSV",
-      generic: "Download Generic Audit CSV"
+      generic: "Download Generic CSV"
     };
 
     const grid = $("full-download-buttons");
@@ -303,15 +315,15 @@ async function fetchPaidBundle(paymentHeaderValue) {
     if (!refEl) {
       refEl = document.createElement("p");
       refEl.id = "awaken-export-referral";
-      refEl.style.margin = "12px 0 0";
-      refEl.style.fontSize = "14px";
+      refEl.className = "hint-line";
+      refEl.style.marginTop = "12px";
       unlockedEl.appendChild(refEl);
     }
     refEl.innerHTML = AWAKEN_REFERRAL_HTML;
 
     unlockedEl.classList.remove("hidden");
   } catch (err) {
-    statusEl.className = "banner banner-error";
+    statusEl.className = "status-line status-error";
     statusEl.textContent = err instanceof Error ? err.message : String(err);
   }
 }
@@ -338,12 +350,12 @@ function renderDiffReport(report) {
   const t = report.totals;
 
   $("diff-summary-metrics").innerHTML = [
-    { label: "1099-DA Total Proceeds", value: fmtUsd(t.proceeds1099Da), sub: `${t.lots1099Da} rows` },
-    { label: "Tax-App Total Proceeds", value: fmtUsd(t.proceedsTaxApp), sub: `${t.lotsTaxApp} rows` },
-    { label: "Proceeds Delta", value: fmtUsd(t.proceedsDelta), sub: `Basis delta: ${fmtUsd(t.basisDelta)}` },
-    { label: "Matched Lots", value: fmtInt(t.matchedLots), sub: "Asset + Date (±1d) + Qty (±0.1%)" },
-    { label: "Orphan 1099-DA Sales", value: fmtInt(t.orphan1099DaCount), sub: "High-priority CPA review" },
-    { label: "Total Flags", value: fmtInt(report.flags.length), sub: `${t.flagCounts.high} high · ${t.flagCounts.warning} warn · ${t.flagCounts.info} info` }
+    { label: "1099-DA total proceeds", value: fmtUsd(t.proceeds1099Da), sub: `${t.lots1099Da} rows` },
+    { label: "Tax-app total proceeds", value: fmtUsd(t.proceedsTaxApp), sub: `${t.lotsTaxApp} rows` },
+    { label: "Proceeds delta", value: fmtUsd(t.proceedsDelta), sub: `Basis delta ${fmtUsd(t.basisDelta)}` },
+    { label: "Matched lots", value: fmtInt(t.matchedLots), sub: "Asset + date (±1d) + qty (±0.1%)" },
+    { label: "Orphan 1099-DA sales", value: fmtInt(t.orphan1099DaCount), sub: "CPA review recommended" },
+    { label: "Total flags", value: fmtInt(report.flags.length), sub: `${t.flagCounts.high} high · ${t.flagCounts.warning} warn · ${t.flagCounts.info} info` }
   ]
     .map(
       (c) => `
@@ -357,12 +369,12 @@ function renderDiffReport(report) {
 
   const flagsEl = $("diff-flags-list");
   if (report.flags.length === 0) {
-    flagsEl.innerHTML = `<div class="banner banner-ok" style="margin-top:0;">No discrepancies flagged between these two files.</div>`;
+    flagsEl.innerHTML = `<li>No discrepancies flagged between these two files.</li>`;
   } else {
     flagsEl.innerHTML = report.flags
       .map((f) => {
         const cls = f.severity === "high" ? "flag-high" : f.severity === "warning" ? "flag-warning" : "flag-info";
-        return `<div class="flag-item ${cls}"><strong>[${f.severity.toUpperCase()} · ${escapeHtml(f.code)}]</strong> ${escapeHtml(f.message)}</div>`;
+        return `<li class="${cls}"><strong>${escapeHtml(f.severity)} · ${escapeHtml(f.code)}:</strong> ${escapeHtml(f.message)}</li>`;
       })
       .join("");
   }
@@ -390,153 +402,158 @@ function renderDiffReport(report) {
 }
 
 /* ===========================
-   WIRE UP EVENTS
+   WIRE UP EVENTS (PAGE-AWARE)
    =========================== */
 
-$("preview-form").addEventListener("submit", (e) => {
-  e.preventDefault();
-  const address = $("hl-address").value.trim();
-  const year = $("hl-year").value;
-  if (!/^0x[0-9a-fA-F]{40}$/.test(address)) {
-    showError($("preview-error"), "Please enter a valid 42-character Hyperliquid 0x wallet address.");
-    return;
-  }
-  runPreview(address, year);
-});
-
-document.querySelectorAll("[data-example-addr]").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    const addr = btn.getAttribute("data-example-addr");
-    const yr = btn.getAttribute("data-example-year");
-    $("hl-address").value = addr;
-    $("hl-year").value = yr;
-    runPreview(addr, yr);
-  });
-});
-
-$("format-tabs").addEventListener("click", (e) => {
-  const btn = e.target.closest("[data-format]");
-  if (!btn) return;
-  state.activeFormat = btn.getAttribute("data-format");
-  $("format-tabs").querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-  btn.classList.add("active");
-  renderPreviewTable(state.activeFormat);
-});
-
-$("download-preview-btn").addEventListener("click", () => {
-  if (!state.previewData) return;
-  const p = state.previewData.previews[state.activeFormat];
-  if (!p) return;
-  const shortAddr = state.previewData.address.slice(0, 10);
-  downloadTextFile(
-    `cipherhouse-preview-${shortAddr}-${state.previewData.year}-${state.activeFormat}.csv`,
-    p.previewCsv
-  );
-});
-
-$("open-pay-step-btn").addEventListener("click", () => {
-  $("pay-step-panel").classList.remove("hidden");
-  if (!state.payStepTracked) {
-    state.payStepTracked = true;
-    trackMetricEvent("pay_step_view");
-  }
-});
-
-$("check-payer-btn").addEventListener("click", async () => {
-  const payer = $("payer-address-input").value.trim();
-  const statusEl = $("pay-status-banner");
-  if (!/^0x[0-9a-fA-F]{40}$/.test(payer)) {
-    statusEl.className = "banner banner-error";
-    statusEl.textContent = "Enter a valid 42-character sending 0x wallet address.";
-    statusEl.classList.remove("hidden");
-    return;
-  }
-
-  statusEl.className = "banner banner-info";
-  statusEl.textContent = "Checking Base RPC for a confirmed 5.00 USDC transfer from your wallet...";
-  statusEl.classList.remove("hidden");
-
-  try {
-    const res = await fetch(`/api/payment/check?payer=${encodeURIComponent(payer)}`);
-    const data = await res.json();
-    if (!res.ok || !data.found) {
-      statusEl.className = "banner banner-warn";
-      statusEl.textContent = data.reason || data.error || "No matching 5.00 USDC transfer found yet.";
+const previewForm = $("preview-form");
+if (previewForm) {
+  previewForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const address = $("hl-address").value.trim();
+    const year = $("hl-year").value;
+    if (!/^0x[0-9a-fA-F]{40}$/.test(address)) {
+      showError($("preview-error"), "Enter a valid 42-character Hyperliquid 0x wallet address.");
       return;
     }
-    await fetchPaidBundle(`tx:${data.txHash}`);
-  } catch (err) {
-    statusEl.className = "banner banner-error";
-    statusEl.textContent = err instanceof Error ? err.message : String(err);
-  }
-});
+    runPreview(address, year);
+  });
 
-$("verify-tx-btn").addEventListener("click", async () => {
-  const txHash = $("tx-hash-input").value.trim();
-  const statusEl = $("pay-status-banner");
-  if (!/^0x[0-9a-fA-F]{64}$/.test(txHash)) {
-    statusEl.className = "banner banner-error";
-    statusEl.textContent = "Enter a valid 66-character Base transaction hash (0x...).";
+  document.querySelectorAll("[data-example-addr]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const addr = btn.getAttribute("data-example-addr");
+      const yr = btn.getAttribute("data-example-year");
+      $("hl-address").value = addr;
+      $("hl-year").value = yr;
+      runPreview(addr, yr);
+    });
+  });
+
+  $("format-tabs").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-format]");
+    if (!btn) return;
+    state.activeFormat = btn.getAttribute("data-format");
+    $("format-tabs").querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    renderPreviewTable(state.activeFormat);
+  });
+
+  $("download-preview-btn").addEventListener("click", () => {
+    if (!state.previewData) return;
+    const p = state.previewData.previews[state.activeFormat];
+    if (!p) return;
+    const shortAddr = state.previewData.address.slice(0, 10);
+    downloadTextFile(
+      `cipherhouse-preview-${shortAddr}-${state.previewData.year}-${state.activeFormat}.csv`,
+      p.previewCsv
+    );
+  });
+
+  $("open-pay-step-btn").addEventListener("click", () => {
+    $("pay-step-panel").classList.remove("hidden");
+    if (!state.payStepTracked) {
+      state.payStepTracked = true;
+      trackMetricEvent("pay_step_view");
+    }
+  });
+
+  $("check-payer-btn").addEventListener("click", async () => {
+    const payer = $("payer-address-input").value.trim();
+    const statusEl = $("pay-status-banner");
+    if (!/^0x[0-9a-fA-F]{40}$/.test(payer)) {
+      statusEl.className = "status-line status-error";
+      statusEl.textContent = "Enter a valid 42-character sending 0x wallet address.";
+      statusEl.classList.remove("hidden");
+      return;
+    }
+
+    statusEl.className = "status-line";
+    statusEl.textContent = "Checking Base RPC for a confirmed 5.00 USDC transfer from your wallet...";
     statusEl.classList.remove("hidden");
-    return;
-  }
-  await fetchPaidBundle(`tx:${txHash}`);
-});
 
-$("file-1099da").addEventListener("change", async (e) => {
-  const f = e.target.files?.[0];
-  if (!f) return;
-  state.csv1099DaText = await f.text();
-  const nameEl = $("file-1099da-name");
-  if (nameEl) nameEl.textContent = f.name;
-  $("diff-file-status").textContent = `Loaded 1099-DA: ${f.name}`;
-});
+    try {
+      const res = await fetch(`/api/payment/check?payer=${encodeURIComponent(payer)}`);
+      const data = await res.json();
+      if (!res.ok || !data.found) {
+        statusEl.className = "status-line status-warn";
+        statusEl.textContent = data.reason || data.error || "No matching 5.00 USDC transfer found yet.";
+        return;
+      }
+      await fetchPaidBundle(`tx:${data.txHash}`);
+    } catch (err) {
+      statusEl.className = "status-line status-error";
+      statusEl.textContent = err instanceof Error ? err.message : String(err);
+    }
+  });
 
-$("file-taxapp").addEventListener("change", async (e) => {
-  const f = e.target.files?.[0];
-  if (!f) return;
-  state.csvTaxAppText = await f.text();
-  const nameEl = $("file-taxapp-name");
-  if (nameEl) nameEl.textContent = f.name;
-  $("diff-file-status").textContent = `Loaded Tax-App CSV: ${f.name}`;
-});
+  $("verify-tx-btn").addEventListener("click", async () => {
+    const txHash = $("tx-hash-input").value.trim();
+    const statusEl = $("pay-status-banner");
+    if (!/^0x[0-9a-fA-F]{64}$/.test(txHash)) {
+      statusEl.className = "status-line status-error";
+      statusEl.textContent = "Enter a valid 66-character Base transaction hash (0x...).";
+      statusEl.classList.remove("hidden");
+      return;
+    }
+    await fetchPaidBundle(`tx:${txHash}`);
+  });
+}
 
-$("load-sample-diff-btn").addEventListener("click", () => {
-  state.csv1099DaText = SAMPLE_1099DA_CSV;
-  state.csvTaxAppText = SAMPLE_TAXAPP_CSV;
-  const n1 = $("file-1099da-name");
-  const n2 = $("file-taxapp-name");
-  if (n1) n1.textContent = "sample-2026-1099da.csv";
-  if (n2) n2.textContent = "sample-taxapp-8949.csv";
-  $("diff-file-status").textContent = "Loaded built-in 2026 sample pair (4 broker lots vs 5 tax-app lots).";
-  const errEl = $("diff-error");
-  hideEl(errEl);
-  const report = reconcile1099DaDiff(state.csv1099DaText, state.csvTaxAppText);
-  renderDiffReport(report);
-  trackMetricEvent("diff_runs");
-});
+const runDiffBtn = $("run-diff-btn");
+if (runDiffBtn) {
+  $("file-1099da").addEventListener("change", async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    state.csv1099DaText = await f.text();
+    const nameEl = $("file-1099da-name");
+    if (nameEl) nameEl.textContent = f.name;
+    $("diff-file-status").textContent = `Loaded 1099-DA: ${f.name}`;
+  });
 
-$("run-diff-btn").addEventListener("click", () => {
-  const errEl = $("diff-error");
-  hideEl(errEl);
-  if (!state.csv1099DaText.trim() || !state.csvTaxAppText.trim()) {
-    showError(errEl, "Please select both CSV files (or click 'Load Sample CSV Pair' to test).");
-    return;
-  }
-  try {
+  $("file-taxapp").addEventListener("change", async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    state.csvTaxAppText = await f.text();
+    const nameEl = $("file-taxapp-name");
+    if (nameEl) nameEl.textContent = f.name;
+    $("diff-file-status").textContent = `Loaded tax-app CSV: ${f.name}`;
+  });
+
+  $("load-sample-diff-btn").addEventListener("click", () => {
+    state.csv1099DaText = SAMPLE_1099DA_CSV;
+    state.csvTaxAppText = SAMPLE_TAXAPP_CSV;
+    const n1 = $("file-1099da-name");
+    const n2 = $("file-taxapp-name");
+    if (n1) n1.textContent = "sample-2026-1099da.csv";
+    if (n2) n2.textContent = "sample-taxapp-8949.csv";
+    $("diff-file-status").textContent = "Loaded built-in 2026 sample pair (4 broker lots vs 5 tax-app lots).";
+    hideEl($("diff-error"));
     const report = reconcile1099DaDiff(state.csv1099DaText, state.csvTaxAppText);
     renderDiffReport(report);
     trackMetricEvent("diff_runs");
-  } catch (err) {
-    showError(errEl, err instanceof Error ? err.message : String(err));
-  }
-});
+  });
 
-$("download-diff-json-btn").addEventListener("click", () => {
-  if (!state.diffReport) return;
-  downloadTextFile(
-    "cipherhouse-1099da-diff-report.json",
-    JSON.stringify(state.diffReport, null, 2),
-    "application/json;charset=utf-8"
-  );
-});
+  runDiffBtn.addEventListener("click", () => {
+    const errEl = $("diff-error");
+    hideEl(errEl);
+    if (!state.csv1099DaText.trim() || !state.csvTaxAppText.trim()) {
+      showError(errEl, "Select both CSV files (or click Load sample CSV pair to test).");
+      return;
+    }
+    try {
+      const report = reconcile1099DaDiff(state.csv1099DaText, state.csvTaxAppText);
+      renderDiffReport(report);
+      trackMetricEvent("diff_runs");
+    } catch (err) {
+      showError(errEl, err instanceof Error ? err.message : String(err));
+    }
+  });
+
+  $("download-diff-json-btn").addEventListener("click", () => {
+    if (!state.diffReport) return;
+    downloadTextFile(
+      "cipherhouse-1099da-diff-report.json",
+      JSON.stringify(state.diffReport, null, 2),
+      "application/json;charset=utf-8"
+    );
+  });
+}

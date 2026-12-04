@@ -1,41 +1,58 @@
-# Design Review — CipherHouse Tax History Export (2026-12-05)
+# Design Review r1 — CipherHouse Tax History Export (2026-12-05)
 
-Live URL: https://cipherhouse-tax-history.pages.dev
-Scope: Full redesign using `gestalt-design` (judge checklist), `product-design` (anti-slop gate), `human-craft`, and `launch-ready`.
+- **Preview URL (preview-design only, no production deploy):** https://preview-design.cipherhouse-tax-history.pages.dev (and `/diff`)
+- **Branch:** `preview-design` (`main` untouched)
+- **Direction:** Implemented `bot:designer` r1 direction + r1 additions + r1 amendment (`msg_ac8175c6e299`), targeting Koinly / Awaken / Etherscan / rotki / Stripe dashboard table restraint.
 
-## BEFORE Audit (Gestalt Judge Checklist)
+## Measured Hard-Checklist Table (1440px and 390px)
 
-### 1. Pairwise Look
-Against a purpose-built financial ledger / trading utility, the current page loses on hierarchy, typography, layout, and brief fit. It reads like a generic developer form template rather than a confident product built for Hyperliquid traders.
+Measured via Playwright `page.evaluate()` on `https://preview-design.cipherhouse-tax-history.pages.dev/` and `/diff`.
 
-### 2. Model Tells Found (BEFORE)
-- **Spaced-caps eyebrow pill above H1:** `DATA EXPORT & RECONCILIATION TOOL · NOT TAX ADVICE` (93% AI tell).
-- **Numbered section headings:** `1. Hyperliquid Tax History Export & Truncation Auditor`, `2. Free 2026 Form 1099-DA vs. Tax-App CSV Diff Checker`, and `1.`/`2.` upload boxes (17% AI tell, 0% human).
-- **Equal 3-card feature grid:** `What It Does`, `Who It Is For`, `What It Cannot Do` in three identical bordered white boxes (anti-slop hard fail).
-- **Everything in bordered boxes / pill soup:** 5 bordered metadata pills stacked under the subhead, pushing the primary tool below the fold on 390px mobile.
-- **Heavy display weight:** Bold/black H1 competing with dense copy rather than leading with medium weight and tight tracking.
+| ID | Result | Measured Evidence (1440px / 390px) |
+| --- | --- | --- |
+| T1 | PASS | `h1` weight `500` on both 1440px and 390px (`<= 500`). |
+| T2 | PASS | `h1/body` ratio `2.75x` (`44px / 16px`) at 1440px; `2.57x` (`36px / 14px`) at 390px (both within `2.5–4x`). |
+| T3 | PASS | `3` distinct rendered font sizes on initial load (`14px, 16px, 44px` at 1440px; `14px, 16px, 36px` at 390px; `20px` added on results/payment -> max `4 <= 6`). |
+| T4 | PASS | Zero uppercase/tracked labels above headings; no spaced-caps brand pill; square icon dropped. |
+| T5 | PASS | Tables and metrics use sans with `font-variant-numeric: tabular-nums`; mono only on `0x` addresses/hashes (`6.4%` of text elements on `/`, `0%` on `/diff`, well under `15%`). |
+| T6 | PASS | All headings and buttons in sentence case (`Hyperliquid tax export`, `2026 Form 1099-DA diff`, `Run free preview`, `Download sample`, `Unlock full export`); zero stacked `&`/em-dash/parenthetical titles. |
+| T7 | PASS | No italic word or highlighted span inside any headline. |
+| T8 | PASS | `h1` letter-spacing `-1.32px` (`-0.03em`) at 1440px and `-1.08px` (`-0.03em`) at 390px (`< 0`). |
+| L1 | PASS | First viewport shows the real 3-row Koinly Universal CSV table from public wallet `0x6f19ef62facdfde5a96be1fafe82a8a5ba6fa71b` (`top: 339px, bottom: 506px` at 1440px; `top: 378px, bottom: 529px` at 390px — all 3 rows visible above the fold). |
+| L2 | PASS | Zero numbered section titles (`1.`/`01`). Numbers used only for the 2-step payment sequence inside the opened payment panel. |
+| L3 | PASS | `1` non-control bordered container in the first viewport (`<= 3`); stats grouped in one hairline-divided `.metrics-strip`. |
+| L4 | PASS | Zero decorative pills or key:value hero chips; format tabs are real interactive tabs. |
+| L5 | PASS | Exactly `1` filled primary button (`Run free preview`) in the first viewport. |
+| L6 | PASS | Zero disclaimers above the first piece of value; `not tax advice` appears once next to the pay button and once in the footer (`2` total after preview, `1` on initial load). |
+| L7 | PASS | All headings left-aligned. |
+| L8 | PASS | Zero tilted cards/stickers and zero `→`/`↗` arrows on buttons/links. |
+| C1 | PASS | Single saturated accent (`#1f5fd1`) used only on primary action buttons and links; amber (`#b45309`) and red (`#b91c1c`) used only as text color on status/error sentences. |
+| C2 | PASS | `shadowCount: 0`, `gradientCount: 0`, `maxRadius: 4px`. |
+| K1 | PASS | `h1` is 3 words (`Hyperliquid tax export`) on 1 line at both 1440px and 390px. |
+| K2 | PASS | First viewport names real public wallet `0x6f19ef62facdfde5a96be1fafe82a8a5ba6fa71b`, real `2026-11-19` UTC rows (`7.024899 USDC` funding, `0.00996956 BTC` Hyperunit UBTC transfer, `1.532615 USDC` perp fee), and `253 rows total`. |
+| K3 | PASS | Zero self-praise or vouching copy (`Privacy Guarantee`, `100%`, `strictly`, `robust`, `zero X` removed); `/diff` states `Your CSV never leaves this tab.` with DevTools Network verification note. |
+| K4 | PASS | Plain single-phrase headline; lead sentence states exact mechanism (fills, funding, transfers, and missing dates). |
+| K5 | PASS | Zero decorative icons, filler graphics, or icon-in-circle cards. |
+| G1 | PASS | White `#ffffff` canvas, no dark glow-blob hero. |
+| G2 | PASS | Equal 3-card feature grid removed; replaced by plain bottom list. |
+| G3 | PASS | `leftStripeCount: 0` across all pages. |
+| G4 | PASS | Zero `<details>`/`<summary>` accordions. |
+| G5 | PASS | Custom restrained white/near-black/hairline `#e5e5e5`/plain blue `#1f5fd1` utility palette derived from tax/accounting table tools (Koinly/Etherscan/Stripe tables). |
+| G6 | PASS | System stack declared honestly (`-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`), `loadedFonts: []` (zero phantom/unloaded webfonts). |
+| G7 | PASS | Zero filler badges (`BETA`, `NEW`, etc.). |
+| G8 | PASS | `overflowX: false` at 1440px and 390px; `#111111` and `#595959` on `#ffffff` exceed 4.5:1; `#ffffff` on `#1f5fd1` exceeds 4.5:1; zero clipping or label/value collisions. |
+| G9 | PASS | Distinct white canvas + `#1f5fd1` blue accent + `4px` radius + flat table-first skeleton (diverges from dark/teal/parchment siblings). |
+| G10 | PASS | Zero banned hollow words (`seamless`, `elevate`, `unleash`, etc.). |
+| G11 | PASS | `not tax advice` appears only beside the pay button and in the footer; no `Privacy Guarantee` or vouching copy. |
 
-### 3. Rubric Floor & Launch-Ready Issues Found (BEFORE)
-- **Locale leak on file inputs:** Native `<input type="file">` rendered Korean OS labels (`파일 선택 선택된 파일 없음`) on an English site.
-- **Copy contradiction:** Hero subhead said "unlock all four full CSV files" while the pill directly below said "all 5 files" (Koinly, Awaken Perpetuals, Awaken Transfers, CoinTracker, Generic).
-- **Mobile 390px wrapping:** Inline `<code>` (`userFillsByTime`) broke mid-word (`userFillsByTim` / `e`); header nav wrapped `Terms & Privacy` onto an orphan second line; tool form was pushed off the first screen.
-- **Focal point:** Hero was text + 5 pills instead of putting the Hyperliquid Export workbench front and center as the focal object.
+## 4 Critique Answers (Anti-Slop Gate §5)
+1. **Squint:** Yes — the `Hyperliquid tax export` form and the full-width real Koinly CSV table beneath it form one clear focal sequence with zero competing decoration.
+2. **Delete test:** Yes — every remaining 1px `#e5e5e5` border separates either an input, the data table, the hairline metric strip, or a major page boundary; there are no shadows, gradients, badges, or tinted boxes left to cut.
+3. **Real content stress:** Yes — real long Hyperliquid descriptions, 42-character `0x` addresses, `21,892`-row truncated previews, and 390px mobile all render without horizontal page overflow or shrunk/clipped text.
+4. **Domain:** Yes — it reads as a flat, data-first crypto tax/accounting utility alongside Etherscan CSV export and Stripe dashboard tables, not a SaaS marketing template.
 
-### 4. Specific Test (BEFORE → AFTER)
-Preserved and elevated real product-specific facts:
-1. Hyperliquid public API ~10k–20k rolling fill retention cap audited against full-history `userFunding` and `userNonFundingLedgerUpdates`.
-2. Five tested CSV outputs including split Awaken Perpetuals + Awaken Transfers (Standard) and Hyperunit 1:1 wrapped token mapping (`UBTC -> BTC`, `UETH -> ETH`, `USOL -> SOL`), verified Dec 2026.
-3. Flat 5.00 USDC on Base (free 25-row preview first) plus a 100% browser-local 2026 Form 1099-DA diff checker.
-
-## Reference Study (Human-Made Fintech & Tax Tool Pages)
-Studied live renders of `stripe.com/payments`, `awaken.tax`, and `mercury.com` (`koinly.io` was behind Cloudflare verification and left untouched):
-- **Stripe (`stripe.com/payments`):** Asymmetric two-column hero with restrained left-side typography (`-0.03em` tracking, concise lead, one primary button) paired against a crisp real-UI artifact on the right with a hairline border and soft layered shadow.
-- **Awaken (`awaken.tax`):** Warm parchment/stone canvas (`#f6f3ec`) with deep charcoal ink (`#161513`) and medium-weight editorial headings — feels like real tax/accounting software for traders rather than a generic SaaS template.
-- **Mercury (`mercury.com`):** Single unmistakable primary job above the fold (inline input + one high-contrast primary action) and a quiet, single-line disclosure without screaming banners.
-
-## Redesign Changes Applied
-- Adopted `IBM Plex Sans` + `IBM Plex Mono` on a warm parchment canvas (`#f6f3ec`) with `#161513` ink and a single deep pine accent (`#0c6252`) reserved for primary actions and verified status.
-- Replaced the stacked vertical hero + 5-pill soup with an asymmetric two-column hero: inline Hyperliquid wallet input + year selector + primary action on the left, paired with a real sample CSV output & truncation audit specimen on the right (showing actual `UBTC -> BTC`, `funding`, `maker rebate`, and `flip close + open` rows).
-- Removed the spaced-caps eyebrow pill, all `1.`/`2.` section numbering, and the equal 3-card feature grid (replaced with an editorial hairline specification ledger for scope, limits, and referral disclosure).
-- Built custom English file-picker controls over the native file inputs so OS locale never leaks into the UI, and fixed the 4 vs 5 CSV copy contradiction.
-- Tightened 390px mobile header, spacing, and code wrapping with zero horizontal overflow.
+## Screenshots (`docs/screenshots/designer-r1/`)
+- `(a)` First load: `a-load-1280-fold.png`, `a-load-1280-full.png`, `a-load-390-fold.png`, `a-load-390-full.png`
+- `(b)` Truncated wallet (`0xff4cd3826ecee12acd4329aada4a2d3419fc463c`): `b-truncated-1280-fold.png`, `b-truncated-1280-full.png`, `b-truncated-390-fold.png`, `b-truncated-390-full.png`
+- `(c)` Payment step opened: `c-payment-1280-fold.png`, `c-payment-1280-full.png`, `c-payment-390-fold.png`, `c-payment-390-full.png`
+- `(d)` `/diff` with sample CSV pair loaded: `d-diff-1280-fold.png`, `d-diff-1280-full.png`, `d-diff-390-fold.png`, `d-diff-390-full.png`

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>2026 Form 1099-DA diff checker — CipherHouse</title>
+  <meta name="description" content="Compare a broker 2026 Form 1099-DA CSV against a Koinly, Awaken, or CoinTracker Form 8949 CSV locally in your browser. Your CSV never leaves this tab." />
+  <link rel="canonical" href="https://cipherhouse-tax-history.pages.dev/diff" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/">CipherHouse</a>
+      <nav class="header-nav" aria-label="Primary">
+        <a href="/">Export</a>
+        <a href="/diff" aria-current="page">1099-DA diff</a>
+        <a href="/terms.html">Terms</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap page-main">
+    <section class="tool-head">
+      <h1>2026 Form 1099-DA diff</h1>
+      <p class="lead">
+        Compare a broker 2026 Form 1099-DA CSV (Coinbase, Kraken, Robinhood) against a Koinly, Awaken, or CoinTracker Form 8949 CSV. Your CSV never leaves this tab.
+      </p>
+
+      <div class="upload-grid">
+        <div class="upload-box">
+          <div class="upload-title">Broker 2026 Form 1099-DA CSV</div>
+          <p class="upload-hint">Columns such as 1b Asset, 1c Units, 1e Date Sold, 1f Proceeds, 1g Basis, Box 9 Noncovered, Box 11a Optional Reporting.</p>
+          <div class="file-picker">
+            <input id="file-1099da" class="file-input-sr" type="file" accept=".csv,text/csv" />
+            <label for="file-1099da" class="btn btn-secondary file-trigger">Choose 1099-DA CSV</label>
+            <span id="file-1099da-name" class="file-name">No file selected</span>
+          </div>
+        </div>
+
+        <div class="upload-box">
+          <div class="upload-title">Tax-app disposals / Form 8949 CSV</div>
+          <p class="upload-hint">Koinly, Awaken, CoinTracker, or generic Form 8949 export with Property/Asset, Date Sold, Proceeds, and Cost Basis.</p>
+          <div class="file-picker">
+            <input id="file-taxapp" class="file-input-sr" type="file" accept=".csv,text/csv" />
+            <label for="file-taxapp" class="btn btn-secondary file-trigger">Choose tax-app CSV</label>
+            <span id="file-taxapp-name" class="file-name">No file selected</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="diff-actions">
+        <button type="button" id="run-diff-btn" class="btn btn-primary">
+          Compare CSVs locally
+        </button>
+        <button type="button" id="load-sample-diff-btn" class="btn btn-secondary">
+          Load sample CSV pair
+        </button>
+        <button type="button" id="download-diff-json-btn" class="btn btn-secondary hidden">
+          Download discrepancy report (JSON)
+        </button>
+      </div>
+
+      <p id="diff-file-status" class="muted status-line"></p>
+      <p id="diff-error" class="status-line status-error hidden"></p>
+    </section>
+
+    <section id="diff-results" class="results-block hidden">
+      <div class="metrics-strip" id="diff-summary-metrics"></div>
+
+      <h2 class="sub-heading">Flagged discrepancies</h2>
+      <ul id="diff-flags-list" class="flag-list"></ul>
+
+      <h2 class="sub-heading">Per-asset reconciliation</h2>
+      <div class="table-scroll">
+        <table class="data-table" id="diff-asset-table">
+          <thead>
+            <tr>
+              <th>Asset</th>
+              <th>1099-DA lots</th>
+              <th>Tax-app lots</th>
+              <th>Box 9 / blank basis</th>
+              <th>1099-DA proceeds</th>
+              <th>Tax-app proceeds</th>
+              <th>Proceeds delta</th>
+              <th>1099-DA basis</th>
+              <th>Tax-app basis</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="notes-section" aria-label="Privacy and limits">
+      <ul class="plain-list">
+        <li>Your CSV never leaves this tab. Files are read with the browser File API (open DevTools Network to confirm no upload request is sent).</li>
+        <li>Output flags discrepancies for you or your CPA only. We do not calculate tax liability or choose accounting methods.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>CipherHouse · Not tax advice.</span>
+      <div class="footer-links">
+        <a href="/">Export</a>
+        <a href="/terms.html">Terms &amp; privacy</a>
+        <a href="/.well-known/x402.json">x402 manifest</a>
+        <a href="mailto:cipherhouse@ratingplay.cc">cipherhouse@ratingplay.cc</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
