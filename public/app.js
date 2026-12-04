@@ -238,7 +238,7 @@ async function fetchPaidBundle(paymentHeaderValue) {
   if (!state.previewData) return;
   const statusEl = $("pay-status-banner");
   statusEl.className = "banner banner-info";
-  statusEl.textContent = "Verifying Base USDC payment and generating all 4 full CSV files...";
+  statusEl.textContent = "Verifying Base USDC payment and generating all 5 full CSV files...";
   statusEl.classList.remove("hidden");
 
   const { address, year } = state.previewData;
@@ -487,6 +487,8 @@ $("file-1099da").addEventListener("change", async (e) => {
   const f = e.target.files?.[0];
   if (!f) return;
   state.csv1099DaText = await f.text();
+  const nameEl = $("file-1099da-name");
+  if (nameEl) nameEl.textContent = f.name;
   $("diff-file-status").textContent = `Loaded 1099-DA: ${f.name}`;
 });
 
@@ -494,12 +496,18 @@ $("file-taxapp").addEventListener("change", async (e) => {
   const f = e.target.files?.[0];
   if (!f) return;
   state.csvTaxAppText = await f.text();
+  const nameEl = $("file-taxapp-name");
+  if (nameEl) nameEl.textContent = f.name;
   $("diff-file-status").textContent = `Loaded Tax-App CSV: ${f.name}`;
 });
 
 $("load-sample-diff-btn").addEventListener("click", () => {
   state.csv1099DaText = SAMPLE_1099DA_CSV;
   state.csvTaxAppText = SAMPLE_TAXAPP_CSV;
+  const n1 = $("file-1099da-name");
+  const n2 = $("file-taxapp-name");
+  if (n1) n1.textContent = "sample-2026-1099da.csv";
+  if (n2) n2.textContent = "sample-taxapp-8949.csv";
   $("diff-file-status").textContent = "Loaded built-in 2026 sample pair (4 broker lots vs 5 tax-app lots).";
   const errEl = $("diff-error");
   hideEl(errEl);
