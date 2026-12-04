@@ -1,0 +1,12 @@
+{
+  "name": "cipherhouse-tax-history-export",
+  "version": "1.0.0",
+  "private": false,
+  "type": "module",
+  "description": "Hyperliquid tax history CSV exporter, truncation auditor, and client-side 2026 Form 1099-DA diff checker by CipherHouse.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "reconcile": "node scripts/reconcile.mjs"
+  }
+}

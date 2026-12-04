@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Terms &amp; Privacy — CipherHouse Tax History Export</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/">
+        <img class="brand-mark" src="/favicon.svg" alt="CipherHouse" />
+        <span>CipherHouse</span>
+        <span class="brand-sub">Terms &amp; Privacy</span>
+      </a>
+      <nav class="header-nav">
+        <a href="/">Back to Tool</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="wrap">
+      <div class="card" style="max-width:780px;">
+        <h1 style="margin-top:0;font-size:26px;">Terms of Use &amp; Privacy Policy</h1>
+        <p class="muted">Effective Date: December 4, 2026 · Operator: CipherHouse (<a href="mailto:cipherhouse@ratingplay.cc">cipherhouse@ratingplay.cc</a>)</p>
+
+        <h2>1. Not Tax, Legal, or Accounting Advice</h2>
+        <p>
+          CipherHouse Tax History Export is strictly a data formatting and reconciliation utility.
+          Nothing on this website or in any exported CSV or discrepancy report constitutes tax, legal, accounting, or financial advice.
+          You are solely responsible for reviewing all exported records and consulting a qualified CPA or tax professional before filing any tax return (including IRS Form 8949 or Schedule D).
+        </p>
+
+        <h2>2. Data Accuracy &amp; Upstream API Limits</h2>
+        <p>
+          Hyperliquid data is fetched live from Hyperliquid's public Info API. Hyperliquid's public API retains only a rolling window of approximately 10,000–20,000 most recent fills per wallet, while retaining full funding and non-funding ledger history.
+          When your account exceeds this rolling window, older fills are unavailable from the public API; our Truncation Auditor flags the missing date range and never fabricates or claims to recover pruned fills.
+        </p>
+
+        <h2>3. Payments (5 USDC on Base)</h2>
+        <p>
+          Full CSV exports cost 5.00 USDC on Base (via x402 or a plain Base USDC transfer to <code>0x9bf9be52795B16B15984Cb031bA26A8718a05737</code>).
+          The buyer pays Base network gas fees. Because digital files are delivered immediately upon on-chain payment confirmation, all payments are final. If an upstream API outage prevents delivery after payment, email <a href="mailto:cipherhouse@ratingplay.cc">cipherhouse@ratingplay.cc</a> with your Base transaction hash.
+        </p>
+
+        <h2>4. Privacy Policy</h2>
+        <ul>
+          <li><strong>1099-DA Diff Checker (100% Client-Side):</strong> CSV files you select in the 2026 Form 1099-DA diff checker are parsed locally in your browser and are <strong>never uploaded</strong> to CipherHouse servers.</li>
+          <li><strong>Hyperliquid Exports:</strong> Public Hyperliquid addresses submitted to <code>/api/preview</code> or <code>/api/export</code> are queried in real time and are not stored in any user database.</li>
+          <li><strong>Aggregate Metrics:</strong> We record anonymous, bot-filtered aggregate counters (<code>preview_human</code>, <code>pay_step_view</code>, <code>diff_runs_human</code>, and <code>pay_success</code> with confirmed Base payment transaction hashes only — never wallet addresses or exported rows).</li>
+          <li><strong>No Tracking Cookies:</strong> We do not use advertising pixels, third-party analytics trackers, or cross-site cookies.</li>
+        </ul>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div><strong>CipherHouse</strong> · <a href="/">Home</a></div>
+      <div><a href="mailto:cipherhouse@ratingplay.cc">cipherhouse@ratingplay.cc</a></div>
+    </div>
+  </footer>
+</body>
+</html>

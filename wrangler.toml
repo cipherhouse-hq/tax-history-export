@@ -1,0 +1,7 @@
+name = "cipherhouse-tax-history"
+pages_build_output_dir = "public"
+compatibility_date = "2026-11-01"
+
+[[kv_namespaces]]
+binding = "METRICS_KV"
+id = "828aff180129446b89131a64ca80d7af"

@@ -1,0 +1,251 @@
+timestamp_utc,event_type,venue,coin,direction,side,size,price,notional_usd,closed_pnl_usdc,fee_amount,fee_currency,funding_usdc,ledger_usdc,net_usdc_delta,tx_hash,trade_id,order_id,notes
+2026-11-19T00:00:00.000Z,funding,hyperliquid,BTC,funding_paid,,2.08,,,0,0,USDC,-7.024899,0,-7.024899,,,,rate=0.0000026691
+2026-11-19T03:01:08.611Z,ledger_spotTransfer,hyperliquid,UBTC,spotTransfer,,,,,0,1,USDC,0,0.00996956,-0.99003044,0x0dea01910206e32d0f6304491b86f802022000769d0a01ffb1b2ace3c10abd17,,,
+2026-11-19T03:17:01.652Z,ledger_spotTransfer,hyperliquid,UBTC,spotTransfer,,,,,0,0,USDC,0,2.59999098,2.59999098,0x7db133db06f5cc0e7f2a04491bbb4d0201de00c0a1f8eae02179df2dc5f9a5f9,,,
+2026-11-19T03:31:29.950Z,perp_fill,hyperliquid,BTC,Open Short,A,0.0541,62954,3405.8114,0,1.532615,USDC,0,0,-1.532615,0xa5be7032ce63b096a73804491beb0402039a00186966cf6849871b858d678a81,174322166773567,609836792395,
+2026-11-19T03:31:29.950Z,perp_fill,hyperliquid,BTC,Open Short,A,0.00128,62954,80.58112,0,0.036261,USDC,0,0,-0.036261,0xa5be7032ce63b096a73804491beb0402039a00186966cf6849871b858d678a81,251246624239849,609836792395,
+2026-11-19T03:31:29.950Z,perp_fill,hyperliquid,BTC,Open Short,A,0.44462,62954,27990.60748,0,12.595773,USDC,0,0,-12.595773,0xa5be7032ce63b096a73804491beb0402039a00186966cf6849871b858d678a81,282558042177588,609836792395,
+2026-11-19T03:31:31.381Z,perp_fill,hyperliquid,BTC,Open Short,A,0.09271,62954,5836.46534,0,2.626409,USDC,0,0,-2.626409,0xa204ea0e4a35a30ca37e04491beb1a02027100f3e538c1de45cd956109397cf7,437083841084640,609836808035,
+2026-11-19T03:31:31.381Z,perp_fill,hyperliquid,BTC,Open Short,A,0.40729,62954,25640.53466,0,11.53824,USDC,0,0,-11.53824,0xa204ea0e4a35a30ca37e04491beb1a02027100f3e538c1de45cd956109397cf7,734884790498065,609836808035,
+2026-11-19T03:31:35.044Z,perp_fill,hyperliquid,BTC,Open Short,A,0.09086,62945,5719.1827,0,2.573632,USDC,0,0,-2.573632,0x5ce2bfa2ad9ad3855e5c04491beb4f02024e0088489df25700ab6af56c9ead70,30439641915475,609836851998,
+2026-11-19T03:31:35.044Z,perp_fill,hyperliquid,BTC,Open Short,A,0.15929,62945,10026.50905,0,4.511929,USDC,0,0,-4.511929,0x5ce2bfa2ad9ad3855e5c04491beb4f02024e0088489df25700ab6af56c9ead70,759340422343675,609836851998,
+2026-11-19T03:31:35.044Z,perp_fill,hyperliquid,BTC,Open Short,A,0.23115,62945,14549.73675,0,6.547381,USDC,0,0,-6.547381,0x5ce2bfa2ad9ad3855e5c04491beb4f02024e0088489df25700ab6af56c9ead70,942235433750753,609836851998,
+2026-11-19T03:31:35.044Z,perp_fill,hyperliquid,BTC,Open Short,A,0.0187,62945,1177.0715,0,0.529682,USDC,0,0,-0.529682,0x5ce2bfa2ad9ad3855e5c04491beb4f02024e0088489df25700ab6af56c9ead70,1096939072850852,609836851998,
+2026-11-19T03:31:41.950Z,perp_fill,hyperliquid,BTC,Open Short,A,0.5,62945,31472.5,0,14.162625,USDC,0,0,-14.162625,0x4e4c1a4f8be29c744fc504491bebab0205af003526e5bb46f214c5a24ae6765e,597172049759786,609836925560,
+2026-11-19T03:31:46.038Z,perp_fill,hyperliquid,BTC,Open Short,A,0.5,62954,31477,0,14.16465,USDC,0,0,-14.16465,0x296f09fd69802a692ae804491bebe40201bc00e30483493bcd37b55028840453,699890444473709,609836982631,
+2026-11-19T03:31:52.665Z,perp_fill,hyperliquid,BTC,Open Short,A,0.1,62959,6295.9,0,2.833155,USDC,0,0,-2.833155,0x7ddeb8daa22b44fc7f5804491bec3f0202cf00c03d2e63ce21a7642d612f1ee7,6660266516280,609837069287,
+2026-11-19T05:14:59.836Z,perp_fill,hyperliquid,BTC,Close Short,B,0.3,63440,19032,-146.79,8.5644,USDC,0,0,-155.3544,0x0779e8164424189208f304491d3d7b0202c300fbdf273764ab4293690327f27c,414063659706063,609903152932,
+2026-11-19T05:15:01.154Z,perp_fill,hyperliquid,BTC,Close Short,B,0.3,63440,19032,-146.79,8.5644,USDC,0,0,-155.3544,0x256fd933fa7da7b626e904491d3d8d02029600199570c688c9388486b97181a0,523796388324622,609903168562,
+2026-11-19T05:15:02.362Z,perp_fill,hyperliquid,BTC,Close Short,B,0.3,63440,19032,-146.79,8.5644,USDC,0,0,-155.3544,0x7973f97b9c8f73c77aed04491d3d9f0204850061378292991d3ca4ce5b834db2,963321047089011,609903191297,
+2026-11-19T05:15:03.760Z,perp_fill,hyperliquid,BTC,Close Short,B,0.3,63440,19032,-146.79,8.5644,USDC,0,0,-155.3544,0x325988077d81c6fd33d304491d3db202037600ed1884e5cfd622335a3c85a0e7,448556343622554,609903207784,
+2026-11-19T05:15:05.253Z,perp_fill,hyperliquid,BTC,Close Short,B,0.3,63440,19032,-146.79,8.5644,USDC,0,0,-155.3544,0xa2e542adca0d1738a45e04491d3dc802049000936500360a46adee008900f123,625071523028627,609903230196,
+2026-11-19T05:15:06.617Z,perp_fill,hyperliquid,BTC,Close Short,B,0.3,63440,19032,-146.79,8.5644,USDC,0,0,-155.3544,0xa79b0d74a099fcc8a91404491d3ddb020742005a3b9d1b9a4b63b8c75f9dd6b3,475641884727657,609903246156,
+2026-11-19T05:15:08.230Z,perp_fill,hyperliquid,BTC,Close Short,B,0.3,63440,19032,-146.79,8.5644,USDC,0,0,-155.3544,0xb046d835a89828f8b1c004491d3df302014a001b439b47ca540f8388679c02e3,138724802988915,609903257433,
+2026-11-19T05:15:12.291Z,perp_fill,hyperliquid,BTC,Close Short,B,0.3,63440,19032,-146.79,8.5644,USDC,0,0,-155.3544,0x0af751151ca036470c7104491d3e2f02030700fab7a35519aebffc67dba41031,979319862483565,609903308206,
+2026-11-19T05:15:14.922Z,perp_fill,hyperliquid,BTC,Short > Long,B,0.3,63440,19032,-97.86,8.5644,USDC,0,0,-106.4244,0x569722071745650a581004491d3e5602013e00ecb24883dcfa5fcd59d6493ef4,403836852995199,609903330679,
+2026-11-19T05:15:16.216Z,perp_fill,hyperliquid,BTC,Open Long,B,0.3,63440,19032,0,8.5644,USDC,0,0,-8.5644,0x95c6c247a1db766e974004491d3e69020130002d3cde9540398f6d9a60df5059,612543733552864,609903339119,
+2026-11-19T05:15:17.643Z,perp_fill,hyperliquid,BTC,Open Long,B,0.3,63440,19032,0,8.5644,USDC,0,0,-8.5644,0x000c001de05f8691018504491d3e7d0201f400037b52a563a3d4ab709f53607b,684427603988625,609903357663,
+2026-11-19T05:15:19.050Z,perp_fill,hyperliquid,BTC,Open Long,B,0.3,63440,19032,0,8.5644,USDC,0,0,-8.5644,0xc5569bfbaea72f32c6d004491d3e920201f800e149aa4e04691f474e6dab091d,244066680559292,609903367561,
+2026-11-19T05:15:20.744Z,perp_fill,hyperliquid,BTC,Open Long,B,0.3,63440,19032,0,8.5644,USDC,0,0,-8.5644,0x92c2acf3a027db46943c04491d3eab02049300d93b2afa18368b58465f2bb531,384044684869563,609903380695,
+2026-11-19T05:15:22.237Z,perp_fill,hyperliquid,BTC,Open Long,B,0.3,63440,19032,0,8.5644,USDC,0,0,-8.5644,0x9bf46e67d3080df79d6e04491d3ec1020303004d6e0b2cc93fbd19ba920be7e2,56931499037023,609903392046,
+2026-11-19T05:15:24.584Z,perp_fill,hyperliquid,BTC,Open Long,B,0.3,63440,19032,0,8.5644,USDC,0,0,-8.5644,0x011ad4250efbf57e029404491d3ee402042b000aa9ff1450a4e37f77cdffcf68,339523274669508,609903414175,
+2026-11-19T05:15:27.983Z,perp_fill,hyperliquid,BTC,Open Long,B,0.3,63440,19032,0,8.5644,USDC,0,0,-8.5644,0x273f5a879108b5eb28b904491d3f170201b5006d2c0bd4bdcb0805da500c8fd5,116765096993626,609903442405,
+2026-11-19T05:15:29.422Z,perp_fill,hyperliquid,BTC,Open Long,B,0.14198,63434,9006.35932,0,4.052861,USDC,0,0,-4.052861,0x84d8d903e1ce7d24865204491d3f2c02017800e97cc19bf628a18456a0c2570f,111601043968549,609903460344,
+2026-11-19T05:15:29.422Z,perp_fill,hyperliquid,BTC,Open Long,B,0.04,63434,2537.36,0,1.141812,USDC,0,0,-1.141812,0x84d8d903e1ce7d24865204491d3f2c02017800e97cc19bf628a18456a0c2570f,377028863074306,609903460344,
+2026-11-19T05:15:29.422Z,perp_fill,hyperliquid,BTC,Open Long,B,0.08,63434,5074.72,0,2.283624,USDC,0,0,-2.283624,0x84d8d903e1ce7d24865204491d3f2c02017800e97cc19bf628a18456a0c2570f,454455037715299,609903460344,
+2026-11-19T05:15:29.422Z,perp_fill,hyperliquid,BTC,Open Long,B,0.02455,63434,1557.3047,0,0.700787,USDC,0,0,-0.700787,0x84d8d903e1ce7d24865204491d3f2c02017800e97cc19bf628a18456a0c2570f,1024163448801042,609903460344,
+2026-11-19T05:15:29.422Z,perp_fill,hyperliquid,BTC,Open Long,B,0.01347,63434,854.45598,0,0.384505,USDC,0,0,-0.384505,0x84d8d903e1ce7d24865204491d3f2c02017800e97cc19bf628a18456a0c2570f,1032951836920459,609903460344,
+2026-11-19T05:15:33.994Z,perp_fill,hyperliquid,BTC,Open Long,B,0.1,63434,6343.4,0,2.85453,USDC,0,0,-2.85453,0x74ba87c992a5ecf7763404491d3f7002016200af2da90bc91883331c51a9c6e2,493322885639002,609903495079,
+2026-11-20T00:00:00.000Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-15.696464,0,-15.696464,,,,rate=0.0000041678
+2026-11-21T00:00:00.000Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-3.41505,0,-3.41505,,,,rate=0.0000009297
+2026-11-22T00:00:00.000Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,2.875624,0,2.875624,,,,rate=-0.0000008165
+2026-11-23T00:00:00.000Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-41.989085,0,-41.989085,,,,rate=0.00001094
+2026-11-24T00:00:00.000Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,2.28938,0,2.28938,,,,rate=-0.0000006633
+2026-11-25T00:00:00.000Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-2.36569,0,-2.36569,,,,rate=0.0000006186
+2026-11-26T00:00:00.000Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.964647,0,-1.964647,,,,rate=0.0000125
+2026-11-26T01:00:00.039Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.966503,0,-1.966503,,,,rate=0.0000125
+2026-11-26T02:00:00.043Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.97819,0,-1.97819,,,,rate=0.0000125
+2026-11-26T03:00:00.043Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.973107,0,-1.973107,,,,rate=0.0000125
+2026-11-26T04:00:00.008Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.975317,0,-1.975317,,,,rate=0.0000125
+2026-11-26T05:00:00.025Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.981817,0,-1.981817,,,,rate=0.0000125
+2026-11-26T06:00:00.115Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.976389,0,-1.976389,,,,rate=0.0000125
+2026-11-26T07:00:00.035Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.968225,0,-1.968225,,,,rate=0.0000125
+2026-11-26T08:00:00.003Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.966958,0,-1.966958,,,,rate=0.0000125
+2026-11-26T09:00:00.057Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.974708,0,-1.974708,,,,rate=0.0000124704
+2026-11-26T10:00:00.045Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.259048,0,-1.259048,,,,rate=0.0000079468
+2026-11-26T11:00:00.014Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,0.139198,0,0.139198,,,,rate=-0.0000008847
+2026-11-26T12:00:00.034Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,0.848411,0,0.848411,,,,rate=-0.0000053743
+2026-11-26T13:00:00.109Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,0.80695,0,0.80695,,,,rate=-0.0000051008
+2026-11-26T14:00:00.000Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,1.03381,0,1.03381,,,,rate=-0.0000065318
+2026-11-26T15:00:00.000Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,1.570133,0,1.570133,,,,rate=-0.0000099432
+2026-11-26T16:00:00.065Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,1.014481,0,1.014481,,,,rate=-0.0000064371
+2026-11-26T17:00:00.027Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,0.930152,0,0.930152,,,,rate=-0.0000059103
+2026-11-26T18:00:00.039Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,0.183504,0,0.183504,,,,rate=-0.000001166
+2026-11-26T19:00:00.031Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-0.247929,0,-0.247929,,,,rate=0.0000015767
+2026-11-26T20:00:00.063Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-0.059229,0,-0.059229,,,,rate=0.0000003751
+2026-11-26T21:00:00.043Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.971647,0,-1.971647,,,,rate=0.0000124783
+2026-11-26T22:00:00.035Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.976714,0,-1.976714,,,,rate=0.0000125
+2026-11-26T23:00:00.004Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-0.333583,0,-0.333583,,,,rate=0.0000021191
+2026-11-27T00:00:00.025Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,0.012249,0,0.012249,,,,rate=-0.0000000778
+2026-11-27T01:00:00.049Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-0.553336,0,-0.553336,,,,rate=0.0000035065
+2026-11-27T02:00:00.000Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.341342,0,-1.341342,,,,rate=0.000008496
+2026-11-27T03:00:00.071Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.992964,0,-1.992964,,,,rate=0.0000125
+2026-11-27T04:00:00.065Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.995997,0,-1.995997,,,,rate=0.0000125
+2026-11-27T05:00:00.038Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.995987,0,-1.995987,,,,rate=0.0000125
+2026-11-27T06:00:00.018Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-2.007752,0,-2.007752,,,,rate=0.0000125
+2026-11-27T07:00:00.004Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-2.005809,0,-2.005809,,,,rate=0.0000125
+2026-11-27T08:00:00.029Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-2.004339,0,-2.004339,,,,rate=0.0000125
+2026-11-27T09:00:00.020Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-2.006224,0,-2.006224,,,,rate=0.0000125
+2026-11-27T10:00:00.048Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-2.003299,0,-2.003299,,,,rate=0.0000125
+2026-11-27T11:00:00.028Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.878957,0,-1.878957,,,,rate=0.0000117192
+2026-11-27T12:00:00.060Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-2.004135,0,-2.004135,,,,rate=0.0000125
+2026-11-27T13:00:00.020Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-2.003329,0,-2.003329,,,,rate=0.0000125
+2026-11-27T14:00:00.014Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.998002,0,-1.998002,,,,rate=0.0000125
+2026-11-27T15:00:00.067Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.923999,0,-1.923999,,,,rate=0.0000125
+2026-11-27T16:00:00.074Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.953841,0,-1.953841,,,,rate=0.0000125
+2026-11-27T17:00:00.022Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.857744,0,-1.857744,,,,rate=0.0000119146
+2026-11-27T18:00:00.039Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-0.582269,0,-0.582269,,,,rate=0.0000037383
+2026-11-27T19:00:00.047Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-0.394179,0,-0.394179,,,,rate=0.0000025304
+2026-11-27T20:00:00.000Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.464077,0,-1.464077,,,,rate=0.0000093991
+2026-11-27T21:00:00.003Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-0.155203,0,-0.155203,,,,rate=0.0000009981
+2026-11-27T22:00:00.051Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-0.578605,0,-0.578605,,,,rate=0.0000037215
+2026-11-27T23:00:00.040Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.000244,0,-1.000244,,,,rate=0.0000064394
+2026-11-28T00:00:00.010Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.313089,0,-1.313089,,,,rate=0.000008428
+2026-11-28T01:00:00.028Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-0.299216,0,-0.299216,,,,rate=0.0000019213
+2026-11-28T02:00:00.061Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.023733,0,-1.023733,,,,rate=0.0000065419
+2026-11-28T03:00:00.013Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-0.603205,0,-0.603205,,,,rate=0.0000038684
+2026-11-28T04:00:00.051Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,0.152762,0,0.152762,,,,rate=-0.0000009787
+2026-11-28T05:00:00.039Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-0.63785,0,-0.63785,,,,rate=0.000004089
+2026-11-28T06:00:00.024Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,0.739677,0,0.739677,,,,rate=-0.0000047624
+2026-11-28T07:00:00.047Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,0.572623,0,0.572623,,,,rate=-0.0000036858
+2026-11-28T08:00:00.004Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,0.574449,0,0.574449,,,,rate=-0.0000036908
+2026-11-28T09:00:00.031Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,0.334841,0,0.334841,,,,rate=-0.0000021618
+2026-11-28T10:00:00.051Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,0.111473,0,0.111473,,,,rate=-0.0000007195
+2026-11-28T11:00:00.016Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,2.26905,0,2.26905,,,,rate=-0.0000147292
+2026-11-28T12:00:00.013Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,2.139103,0,2.139103,,,,rate=-0.0000138881
+2026-11-28T13:00:00.060Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,0.960999,0,0.960999,,,,rate=-0.0000062429
+2026-11-28T14:00:00.022Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,1.699826,0,1.699826,,,,rate=-0.0000110623
+2026-11-28T15:00:00.011Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,2.036048,0,2.036048,,,,rate=-0.0000132012
+2026-11-28T16:00:00.070Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-0.581499,0,-0.581499,,,,rate=0.0000037583
+2026-11-28T17:00:00.029Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.677203,0,-1.677203,,,,rate=0.0000108255
+2026-11-28T18:00:00.003Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.736845,0,-1.736845,,,,rate=0.0000112445
+2026-11-28T19:00:00.058Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-0.815676,0,-0.815676,,,,rate=0.0000052741
+2026-11-28T20:00:00.014Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,1.384878,0,1.384878,,,,rate=-0.0000089757
+2026-11-28T21:00:00.042Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,0.67905,0,0.67905,,,,rate=-0.0000044035
+2026-11-28T22:00:00.040Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,1.348915,0,1.348915,,,,rate=-0.0000087503
+2026-11-28T23:00:00.063Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,0.3572,0,0.3572,,,,rate=-0.0000023122
+2026-11-29T00:00:00.026Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,1.435692,0,1.435692,,,,rate=-0.0000093003
+2026-11-29T01:00:00.021Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,2.543627,0,2.543627,,,,rate=-0.0000165131
+2026-11-29T02:00:00.024Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,1.253212,0,1.253212,,,,rate=-0.0000081359
+2026-11-29T03:00:00.065Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,0.326642,0,0.326642,,,,rate=-0.0000021168
+2026-11-29T04:00:00.029Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,0.281002,0,0.281002,,,,rate=-0.0000018228
+2026-11-29T05:00:00.060Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,0.201795,0,0.201795,,,,rate=-0.0000013082
+2026-11-29T06:00:00.102Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,0.019831,0,0.019831,,,,rate=-0.000000128
+2026-11-29T07:00:00.011Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,0.13577,0,0.13577,,,,rate=-0.0000008781
+2026-11-29T08:00:00.051Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,0.153926,0,0.153926,,,,rate=-0.000000997
+2026-11-29T09:00:00.039Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,0.597104,0,0.597104,,,,rate=-0.0000039107
+2026-11-29T10:00:00.032Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,1.085936,0,1.085936,,,,rate=-0.0000071222
+2026-11-29T11:00:00.119Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,1.351673,0,1.351673,,,,rate=-0.0000088862
+2026-11-29T12:00:00.047Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.920574,0,-1.920574,,,,rate=0.0000125
+2026-11-29T13:00:00.010Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.916044,0,-1.916044,,,,rate=0.0000125
+2026-11-29T14:00:00.024Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.939648,0,-1.939648,,,,rate=0.0000125
+2026-11-29T15:00:00.031Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.947725,0,-1.947725,,,,rate=0.0000125
+2026-11-29T16:00:00.022Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.949434,0,-1.949434,,,,rate=0.0000125
+2026-11-29T17:00:00.033Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.95364,0,-1.95364,,,,rate=0.0000125
+2026-11-29T18:00:00.033Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.952086,0,-1.952086,,,,rate=0.0000125
+2026-11-29T19:00:00.038Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.970637,0,-1.970637,,,,rate=0.0000125
+2026-11-29T20:00:00.052Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.964881,0,-1.964881,,,,rate=0.0000125
+2026-11-29T21:00:00.042Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.95777,0,-1.95777,,,,rate=0.0000125
+2026-11-29T22:00:00.004Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.933944,0,-1.933944,,,,rate=0.0000125
+2026-11-29T23:00:00.051Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.930499,0,-1.930499,,,,rate=0.0000125
+2026-11-30T00:00:00.055Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.950422,0,-1.950422,,,,rate=0.0000125
+2026-11-30T01:00:00.038Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.956369,0,-1.956369,,,,rate=0.0000125
+2026-11-30T02:00:00.035Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.947318,0,-1.947318,,,,rate=0.0000125
+2026-11-30T03:00:00.006Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.964007,0,-1.964007,,,,rate=0.0000125
+2026-11-30T04:00:00.018Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.964091,0,-1.964091,,,,rate=0.0000125
+2026-11-30T05:00:00.060Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.960919,0,-1.960919,,,,rate=0.0000125
+2026-11-30T06:00:00.048Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.953477,0,-1.953477,,,,rate=0.0000125
+2026-11-30T07:00:00.035Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.285669,0,-1.285669,,,,rate=0.0000082307
+2026-11-30T08:00:00.013Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,0.877431,0,0.877431,,,,rate=-0.0000056526
+2026-11-30T09:00:00.031Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,2.803722,0,2.803722,,,,rate=-0.0000181047
+2026-11-30T10:00:00.009Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,2.005158,0,2.005158,,,,rate=-0.0000130113
+2026-11-30T11:00:00.059Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,0.131762,0,0.131762,,,,rate=-0.0000008489
+2026-11-30T12:00:00.072Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,0.505872,0,0.505872,,,,rate=-0.000003277
+2026-11-30T13:00:00.034Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.937711,0,-1.937711,,,,rate=0.0000125
+2026-11-30T14:00:00.020Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.922794,0,-1.922794,,,,rate=0.0000125
+2026-11-30T15:00:00.028Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.920717,0,-1.920717,,,,rate=0.0000125
+2026-11-30T16:00:00.022Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.914662,0,-1.914662,,,,rate=0.0000125
+2026-11-30T17:00:00.016Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.092469,0,-1.092469,,,,rate=0.0000071285
+2026-11-30T18:00:00.046Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.914964,0,-1.914964,,,,rate=0.0000125
+2026-11-30T19:00:00.013Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-0.768536,0,-0.768536,,,,rate=0.0000050698
+2026-11-30T20:00:00.051Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-0.393753,0,-0.393753,,,,rate=0.0000026065
+2026-11-30T21:00:00.015Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.896244,0,-1.896244,,,,rate=0.0000125
+2026-11-30T22:00:00.062Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.91789,0,-1.91789,,,,rate=0.0000125
+2026-11-30T23:00:00.039Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.928166,0,-1.928166,,,,rate=0.0000125
+2026-12-01T00:00:00.007Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.937311,0,-1.937311,,,,rate=0.0000125
+2026-12-01T01:00:00.115Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.934711,0,-1.934711,,,,rate=0.0000125
+2026-12-01T02:00:00.017Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.930499,0,-1.930499,,,,rate=0.0000125
+2026-12-01T03:00:00.033Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.956831,0,-1.956831,,,,rate=0.0000125
+2026-12-01T04:00:00.050Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.968622,0,-1.968622,,,,rate=0.0000125
+2026-12-01T05:00:00.007Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.967874,0,-1.967874,,,,rate=0.0000125
+2026-12-01T06:00:00.054Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.964667,0,-1.964667,,,,rate=0.0000125
+2026-12-01T07:00:00.012Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.968817,0,-1.968817,,,,rate=0.0000125
+2026-12-01T08:00:00.046Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.972652,0,-1.972652,,,,rate=0.0000125
+2026-12-01T09:00:00.047Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.979227,0,-1.979227,,,,rate=0.0000125
+2026-12-01T10:00:00.055Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.981125,0,-1.981125,,,,rate=0.0000125
+2026-12-01T11:00:00.025Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.992282,0,-1.992282,,,,rate=0.0000125
+2026-12-01T12:00:00.038Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.990007,0,-1.990007,,,,rate=0.0000125
+2026-12-01T13:00:00.078Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.989357,0,-1.989357,,,,rate=0.0000125
+2026-12-01T14:00:00.038Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.971215,0,-1.971215,,,,rate=0.0000125
+2026-12-01T15:00:00.023Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.539469,0,-1.539469,,,,rate=0.0000096898
+2026-12-01T16:00:00.056Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-0.822988,0,-0.822988,,,,rate=0.000005186
+2026-12-01T17:00:00.054Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,1.057347,0,1.057347,,,,rate=-0.0000066976
+2026-12-01T18:00:00.050Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,1.681803,0,1.681803,,,,rate=-0.0000106906
+2026-12-01T19:00:00.002Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,1.132215,0,1.132215,,,,rate=-0.0000071661
+2026-12-01T20:00:00.003Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.167663,0,-1.167663,,,,rate=0.0000074035
+2026-12-01T21:00:00.022Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.293032,0,-1.293032,,,,rate=0.0000082226
+2026-12-01T22:00:00.024Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.520049,0,-1.520049,,,,rate=0.00000968
+2026-12-01T23:00:00.061Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.476512,0,-1.476512,,,,rate=0.0000094859
+2026-12-02T00:00:00.013Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,0.567447,0,0.567447,,,,rate=-0.0000036559
+2026-12-02T01:00:00.059Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.117602,0,-1.117602,,,,rate=0.0000071798
+2026-12-02T02:00:00.028Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.865402,0,-1.865402,,,,rate=0.0000120156
+2026-12-02T03:00:00.065Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.943262,0,-1.943262,,,,rate=0.0000125
+2026-12-02T04:00:00.058Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.945521,0,-1.945521,,,,rate=0.0000125
+2026-12-02T05:00:00.059Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.954257,0,-1.954257,,,,rate=0.0000125
+2026-12-02T06:00:00.032Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.745916,0,-1.745916,,,,rate=0.000011206
+2026-12-02T07:00:00.047Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.579793,0,-1.579793,,,,rate=0.0000101451
+2026-12-02T08:00:00.005Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.956175,0,-1.956175,,,,rate=0.0000125
+2026-12-02T09:00:00.000Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.952664,0,-1.952664,,,,rate=0.0000125
+2026-12-02T10:00:00.043Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.940574,0,-1.940574,,,,rate=0.0000125
+2026-12-02T11:00:00.028Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.938299,0,-1.938299,,,,rate=0.0000125
+2026-12-02T12:00:00.042Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.950845,0,-1.950845,,,,rate=0.0000125
+2026-12-02T13:00:00.040Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.95064,0,-1.95064,,,,rate=0.0000125
+2026-12-02T14:00:00.051Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.944832,0,-1.944832,,,,rate=0.0000125
+2026-12-02T15:00:00.048Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.937298,0,-1.937298,,,,rate=0.0000125
+2026-12-02T16:00:00.010Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.940477,0,-1.940477,,,,rate=0.0000125
+2026-12-02T17:00:00.053Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.942095,0,-1.942095,,,,rate=0.0000125
+2026-12-02T18:00:00.111Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.935959,0,-1.935959,,,,rate=0.0000125
+2026-12-02T19:00:00.026Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.930727,0,-1.930727,,,,rate=0.0000125
+2026-12-02T20:00:00.017Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.943532,0,-1.943532,,,,rate=0.0000125
+2026-12-02T21:00:00.017Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.938631,0,-1.938631,,,,rate=0.0000125
+2026-12-02T22:00:00.044Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.527333,0,-1.527333,,,,rate=0.0000099261
+2026-12-02T23:00:00.062Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.514029,0,-1.514029,,,,rate=0.000009835
+2026-12-03T00:00:00.037Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-0.777934,0,-0.777934,,,,rate=0.0000050769
+2026-12-03T01:00:00.005Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.762428,0,-1.762428,,,,rate=0.0000114382
+2026-12-03T02:00:00.003Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.934578,0,-1.934578,,,,rate=0.0000125
+2026-12-03T03:00:00.063Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.927802,0,-1.927802,,,,rate=0.0000125
+2026-12-03T04:00:00.027Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.929697,0,-1.929697,,,,rate=0.0000125
+2026-12-03T05:00:00.032Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-0.510418,0,-0.510418,,,,rate=0.0000033444
+2026-12-03T06:00:00.093Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,2.939644,0,2.939644,,,,rate=-0.0000198929
+2026-12-03T07:00:00.012Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.585592,0,-1.585592,,,,rate=0.0000106916
+2026-12-03T08:00:00.003Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-0.170382,0,-0.170382,,,,rate=0.0000011664
+2026-12-03T09:00:00.003Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.817334,0,-1.817334,,,,rate=0.0000125
+2026-12-03T10:00:00.058Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,4.014275,0,4.014275,,,,rate=-0.0000291081
+2026-12-03T11:00:00.116Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,0.72495,0,0.72495,,,,rate=-0.0000052694
+2026-12-03T12:00:00.062Z,funding,hyperliquid,BTC,funding_received,,2.6,,,0,0,USDC,0.512537,0,0.512537,,,,rate=-0.0000037551
+2026-12-03T13:00:00.011Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-0.979649,0,-0.979649,,,,rate=0.0000073294
+2026-12-03T14:00:00.008Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.704803,0,-1.704803,,,,rate=0.0000125
+2026-12-03T15:00:00.061Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.715548,0,-1.715548,,,,rate=0.0000125
+2026-12-03T16:00:00.041Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.777587,0,-1.777587,,,,rate=0.0000125
+2026-12-03T17:00:00.013Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.756924,0,-1.756924,,,,rate=0.0000125
+2026-12-03T18:00:00.064Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.715999,0,-1.715999,,,,rate=0.0000125
+2026-12-03T19:00:00.043Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.685482,0,-1.685482,,,,rate=0.0000125
+2026-12-03T20:00:00.022Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-0.778836,0,-0.778836,,,,rate=0.0000058303
+2026-12-03T21:00:00.000Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.708102,0,-1.708102,,,,rate=0.0000125
+2026-12-03T22:00:00.115Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.746712,0,-1.746712,,,,rate=0.0000125
+2026-12-03T23:00:00.012Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.746257,0,-1.746257,,,,rate=0.0000125
+2026-12-04T00:00:00.027Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.717755,0,-1.717755,,,,rate=0.0000125
+2026-12-04T01:00:00.046Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.718632,0,-1.718632,,,,rate=0.0000125
+2026-12-04T02:00:00.057Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.707312,0,-1.707312,,,,rate=0.0000125
+2026-12-04T03:00:00.061Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.690714,0,-1.690714,,,,rate=0.0000125
+2026-12-04T04:00:00.086Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.691332,0,-1.691332,,,,rate=0.0000125
+2026-12-04T05:00:00.005Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.679242,0,-1.679242,,,,rate=0.0000125
+2026-12-04T06:00:00.118Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-0.574614,0,-0.574614,,,,rate=0.000004288
+2026-12-04T07:00:00.046Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.673229,0,-1.673229,,,,rate=0.0000125
+2026-12-04T08:00:00.019Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.645208,0,-1.645208,,,,rate=0.0000125
+2026-12-04T09:00:00.046Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.663122,0,-1.663122,,,,rate=0.0000125
+2026-12-04T10:00:00.046Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.47096,0,-1.47096,,,,rate=0.0000112027
+2026-12-04T11:00:00.015Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.611226,0,-1.611226,,,,rate=0.0000120903
+2026-12-04T12:00:00.018Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.090801,0,-1.090801,,,,rate=0.0000082045
+2026-12-04T13:00:00.057Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.689739,0,-1.689739,,,,rate=0.0000125
+2026-12-04T14:00:00.036Z,funding,hyperliquid,BTC,funding_paid,,2.6,,,0,0,USDC,-1.686392,0,-1.686392,,,,rate=0.0000125

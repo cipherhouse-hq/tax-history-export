@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CipherHouse Tax History Export — Hyperliquid CSVs &amp; 1099-DA Diff Checker</title>
+  <meta name="description" content="Export Hyperliquid fills, full-history funding, and ledger updates into Koinly, Awaken Perpetuals, CoinTracker, and Generic CSVs. Includes a truncation auditor and free browser-only 2026 Form 1099-DA diff checker." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="CipherHouse Tax History Export — Hyperliquid CSVs &amp; 1099-DA Diff Checker" />
+  <meta property="og:description" content="Import-ready Hyperliquid CSV exports (Koinly, Awaken, CoinTracker, Generic) with truncation audit + free browser-only 2026 Form 1099-DA CSV diff checker. Data export tool, not tax advice." />
+  <meta property="og:image" content="/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="/og-image.png" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/">
+        <img class="brand-mark" src="/favicon.svg" alt="CipherHouse" />
+        <span>CipherHouse</span>
+        <span class="brand-sub">Tax History Export</span>
+      </a>
+      <nav class="header-nav">
+        <a href="#exporter">Hyperliquid Export</a>
+        <a href="#diff-1099da">1099-DA Diff (Free)</a>
+        <a href="#scope">Limits &amp; Pricing</a>
+        <a href="/terms.html">Terms &amp; Privacy</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <span class="eyebrow">Data Export &amp; Reconciliation Tool · Not Tax Advice</span>
+        <h1>Hyperliquid tax CSVs with truncation auditing, plus a browser-only 2026 1099-DA diff checker.</h1>
+        <p class="hero-lead">
+          Paste a Hyperliquid address to fetch available fills, full-history funding payments, and non-funding ledger updates.
+          Inspect the free summary and first 25 rows of every format before paying <strong>5 USDC on Base</strong> to unlock all four full CSV files.
+        </p>
+        <div class="hero-pills">
+          <span class="pill"><strong>Venue (v1):</strong> Hyperliquid</span>
+          <span class="pill"><strong>Formats:</strong> Koinly · Awaken Perps · CoinTracker · Generic</span>
+          <span class="pill"><strong>Full Export:</strong> 5 USDC on Base (all 4 files)</span>
+          <span class="pill"><strong>1099-DA Diff:</strong> Free · 100% local in browser</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 1: HYPERLIQUID EXPORTER -->
+    <section class="section" id="exporter">
+      <div class="wrap">
+        <div class="section-header">
+          <div>
+            <h2>1. Hyperliquid Tax History Export &amp; Truncation Auditor</h2>
+            <p class="section-desc">
+              Paginates Hyperliquid's public Info API (<code>userFillsByTime</code>, <code>userFunding</code>, <code>userNonFundingLedgerUpdates</code>) and checks whether your fills hit the ~10k public rolling retention cap.
+            </p>
+          </div>
+        </div>
+
+        <div class="card">
+          <form id="preview-form" class="form-grid" novalidate>
+            <div class="field">
+              <label for="hl-address">Hyperliquid Wallet Address (0x...)</label>
+              <input
+                id="hl-address"
+                name="address"
+                class="input mono"
+                type="text"
+                placeholder="0x6f19ef62facdfde5a96be1fafe82a8a5ba6fa71b"
+                autocomplete="off"
+                spellcheck="false"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label for="hl-year">Tax Year (UTC)</label>
+              <select id="hl-year" name="year" class="select">
+                <option value="2026" selected>2026 (UTC)</option>
+                <option value="2025">2025 (UTC)</option>
+                <option value="2024">2024 (UTC)</option>
+                <option value="all">All available</option>
+              </select>
+            </div>
+
+            <button id="preview-btn" type="submit" class="btn btn-primary">
+              Run Free Preview
+            </button>
+          </form>
+
+          <div class="quick-examples">
+            <span>Try a real public address:</span>
+            <button type="button" class="chip-btn" data-example-addr="0x6f19ef62facdfde5a96be1fafe82a8a5ba6fa71b" data-example-year="all">
+              Complete account (0x6f19...a71b)
+            </button>
+            <button type="button" class="chip-btn" data-example-addr="0xff4cd3826ecee12acd4329aada4a2d3419fc463c" data-example-year="2026">
+              Truncated heavy account (0xff4c...463c)
+            </button>
+          </div>
+
+          <div id="preview-error" class="banner banner-error hidden"></div>
+
+          <div id="preview-results" class="hidden">
+            <div id="truncation-banner" class="banner"></div>
+
+            <div class="metrics-grid" id="summary-metrics"></div>
+
+            <div class="tabs-bar">
+              <div class="tab-group" id="format-tabs" role="tablist">
+                <button type="button" class="tab-btn active" data-format="koinly">Koinly Universal</button>
+                <button type="button" class="tab-btn" data-format="awaken">Awaken Perpetuals</button>
+                <button type="button" class="tab-btn" data-format="cointracker">CoinTracker</button>
+                <button type="button" class="tab-btn" data-format="generic">Generic CSV</button>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <span id="preview-row-meta" class="muted mono" style="font-size:12.5px;"></span>
+                <button type="button" id="download-preview-btn" class="btn btn-secondary btn-sm">
+                  Download 25-Row Sample
+                </button>
+              </div>
+            </div>
+
+            <div class="table-scroll">
+              <table class="data-table" id="preview-table">
+                <thead></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+
+            <!-- PAYWALL / UNLOCK FULL EXPORT -->
+            <div class="pay-box" id="pay-box">
+              <div class="pay-header">
+                <div>
+                  <h3 style="margin:0 0 4px;font-size:17px;">Unlock Full Export (All 4 Formats)</h3>
+                  <p style="margin:0;font-size:13.5px;color:var(--ink-muted);">
+                    One-time payment unlocks complete Koinly, Awaken Perpetuals, CoinTracker, and Generic CSV files for this address and tax year. Buyer pays Base network gas.
+                  </p>
+                </div>
+                <div class="pay-price">5.00 USDC</div>
+              </div>
+
+              <div style="margin-top:14px;">
+                <button type="button" id="open-pay-step-btn" class="btn btn-primary">
+                  Show Base USDC Payment Instructions
+                </button>
+              </div>
+
+              <div id="pay-step-panel" class="hidden">
+                <div class="pay-details">
+                  <div class="kv-row">
+                    <span>Network</span>
+                    <span class="kv-val" id="pay-network-label">Base Mainnet (eip155:8453)</span>
+                  </div>
+                  <div class="kv-row">
+                    <span>Exact Amount</span>
+                    <span class="kv-val"><strong>5.00 USDC</strong> (native USDC)</span>
+                  </div>
+                  <div class="kv-row">
+                    <span>Recipient Address</span>
+                    <span class="kv-val" id="pay-to-addr">0x9bf9be52795B16B15984Cb031bA26A8718a05737</span>
+                  </div>
+                  <div class="kv-row">
+                    <span>USDC Contract</span>
+                    <span class="kv-val" id="pay-asset-addr">0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913</span>
+                  </div>
+                </div>
+
+                <div class="pay-methods">
+                  <div class="pay-method-card">
+                    <h4>Option A: Auto-Detect Plain USDC Transfer</h4>
+                    <p>Send exactly 5.00 USDC on Base from your wallet, then enter your sending wallet address (detected within 60 minutes, no memo needed).</p>
+                    <div class="inline-row">
+                      <input id="payer-address-input" class="input mono" type="text" placeholder="Your sending 0x address" spellcheck="false" />
+                      <button type="button" id="check-payer-btn" class="btn btn-primary">Check Payment</button>
+                    </div>
+                  </div>
+
+                  <div class="pay-method-card">
+                    <h4>Option B: Verify Transaction Hash (or x402 API)</h4>
+                    <p>Already sent 5.00 USDC on Base? Paste your confirmed transaction hash to immediately unlock all 4 CSVs.</p>
+                    <div class="inline-row">
+                      <input id="tx-hash-input" class="input mono" type="text" placeholder="0x... (64-char Base tx hash)" spellcheck="false" />
+                      <button type="button" id="verify-tx-btn" class="btn btn-secondary">Verify &amp; Unlock</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="pay-status-banner" class="banner hidden"></div>
+
+                <div id="unlocked-downloads" class="hidden">
+                  <div class="banner banner-ok" id="unlocked-receipt-banner"></div>
+                  <div class="download-grid" id="full-download-buttons"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 2: FREE 2026 FORM 1099-DA DIFF CHECKER -->
+    <section class="section" id="diff-1099da">
+      <div class="wrap">
+        <div class="section-header">
+          <div>
+            <h2>2. Free 2026 Form 1099-DA vs. Tax-App CSV Diff Checker</h2>
+            <p class="section-desc">
+              Compare a broker 2026 Form 1099-DA CSV (Coinbase, Kraken, Robinhood) against a Koinly, Awaken, or CoinTracker Form 8949 / Disposals CSV.
+              <strong>Files never leave your browser</strong> — all parsing and matching runs locally in JavaScript.
+            </p>
+          </div>
+          <button type="button" id="load-sample-diff-btn" class="btn btn-secondary btn-sm">
+            Load Sample CSV Pair
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="banner banner-info" style="margin-top:0;margin-bottom:16px;">
+            <strong>Privacy Guarantee &amp; Disclaimer</strong>
+            Your CSV files are read with the browser File API and never uploaded to any server. Output flags discrepancies for you or your CPA only — never tax or legal advice.
+          </div>
+
+          <div class="upload-grid">
+            <div class="upload-box">
+              <label for="file-1099da">1. Broker 2026 Form 1099-DA CSV</label>
+              <p class="upload-hint">Columns like 1b Asset, 1c Units, 1e Date Sold, 1f Proceeds, 1g Basis, Box 9 Noncovered, Box 11a Optional Reporting.</p>
+              <input id="file-1099da" class="file-input" type="file" accept=".csv,text/csv" />
+            </div>
+
+            <div class="upload-box">
+              <label for="file-taxapp">2. Tax-App Disposals / Form 8949 CSV</label>
+              <p class="upload-hint">Koinly, Awaken, CoinTracker, or generic Form 8949 export with Property/Asset, Date Sold, Proceeds, and Cost Basis.</p>
+              <input id="file-taxapp" class="file-input" type="file" accept=".csv,text/csv" />
+            </div>
+          </div>
+
+          <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <button type="button" id="run-diff-btn" class="btn btn-primary">
+              Compare CSVs Locally
+            </button>
+            <button type="button" id="download-diff-json-btn" class="btn btn-secondary hidden">
+              Download Discrepancy Report (JSON)
+            </button>
+            <span id="diff-file-status" class="muted" style="font-size:13px;"></span>
+          </div>
+
+          <div id="diff-error" class="banner banner-error hidden"></div>
+
+          <div id="diff-results" class="hidden">
+            <div class="metrics-grid" id="diff-summary-metrics"></div>
+
+            <h3 style="margin:22px 0 8px;font-size:16px;">Flagged Discrepancies (For You or Your CPA)</h3>
+            <div id="diff-flags-list" class="flag-list"></div>
+
+            <h3 style="margin:22px 0 8px;font-size:16px;">Per-Asset Aggregate Reconciliation</h3>
+            <div class="table-scroll">
+              <table class="data-table" id="diff-asset-table">
+                <thead>
+                  <tr>
+                    <th>Asset</th>
+                    <th>1099-DA Lots</th>
+                    <th>Tax-App Lots</th>
+                    <th>Box 9 / Blank Basis</th>
+                    <th>1099-DA Proceeds</th>
+                    <th>Tax-App Proceeds</th>
+                    <th>Proceeds Delta</th>
+                    <th>1099-DA Basis</th>
+                    <th>Tax-App Basis</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HONESTY / SCOPE / PRICING -->
+    <section class="section" id="scope">
+      <div class="wrap">
+        <div class="section-header">
+          <div>
+            <h2>What This Tool Does — And What It Cannot Do</h2>
+            <p class="section-desc">Plain-language scope before you spend 5 USDC.</p>
+          </div>
+        </div>
+
+        <div class="info-grid">
+          <div class="info-card">
+            <h3>What It Does</h3>
+            <ul>
+              <li>Paginates Hyperliquid <code>userFillsByTime</code>, full-history <code>userFunding</code>, and <code>userNonFundingLedgerUpdates</code>.</li>
+              <li>Audits your earliest fill against your earliest funding/ledger timestamp to expose missing history.</li>
+              <li>Formats UTC CSVs matching published specs for Koinly Universal, Awaken Perpetuals, CoinTracker, and Generic audit sheets.</li>
+              <li>Handles maker rebates (negative fees) cleanly without emitting invalid negative fee cells.</li>
+            </ul>
+          </div>
+
+          <div class="info-card">
+            <h3>Who It Is For</h3>
+            <ul>
+              <li>Hyperliquid traders preparing 2024–2026 records for Koinly, Awaken Tax, CoinTracker, or a CPA.</li>
+              <li>Active traders who hit Koinly's 10,000-transaction Hyperliquid sync limit and need verified funding &amp; gap bounds.</li>
+              <li>US taxpayers comparing a broker's 2026 Form 1099-DA CSV against their tax software's Form 8949 output.</li>
+            </ul>
+          </div>
+
+          <div class="info-card">
+            <h3>What It Cannot Do</h3>
+            <ul>
+              <li><strong>Pruned Hyperliquid fills:</strong> Hyperliquid's public API drops fills older than ~10k–20k recent fills. We flag the exact missing range; we never claim to recover pruned fills (that requires Hyperliquid's requester-pays S3 archive).</li>
+              <li><strong>Other venues in v1:</strong> Base DEX raw RPC logs (Aerodrome/Uniswap), Aster, dYdX v4, Lighter, and GMX v2 are not included in v1.</li>
+              <li><strong>Not tax advice:</strong> We do not calculate tax liability, choose accounting methods (FIFO/HIFO), or infer unknown external cost basis.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div>
+        <strong>CipherHouse</strong> · Data export and reconciliation tooling. Not tax, legal, or financial advice.
+      </div>
+      <div>
+        <a href="/terms.html">Terms &amp; Privacy</a> ·
+        <a href="/.well-known/x402.json">x402 Manifest</a> ·
+        <a href="mailto:cipherhouse@ratingplay.cc">cipherhouse@ratingplay.cc</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
