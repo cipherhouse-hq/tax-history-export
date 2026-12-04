@@ -47,41 +47,43 @@ function verifyCsvReconciliation(history) {
       // Col 9 = closed_pnl_usdc, Col 10 = fee_amount, Col 12 = funding_usdc
       let pnl = 0;
       let feeUsdc = 0;
+      let posFeeAll = 0;
       let funding = 0;
       for (const r of built.rows) {
         pnl += Number(r[9] || 0);
+        const f = Number(r[10] || 0);
+        if (f > 0) posFeeAll += f;
         if (r[11] === "USDC" && (r[1] === "perp_fill" || r[1] === "spot_fill")) {
-          feeUsdc += Number(r[10] || 0);
+          feeUsdc += f;
         }
         funding += Number(r[12] || 0);
       }
       checks.generic = {
         rows: built.rows.length,
+        posFeeAll: Math.round(posFeeAll * 1e6) / 1e6,
         pnlDelta: Math.abs(pnl - history.summary.totalClosedPnlUsdc),
         feeDelta: Math.abs(feeUsdc - history.summary.netFeesUsdc),
         fundingDelta: Math.abs(funding - history.summary.netFundingUsdc)
       };
     } else if (fmt === "awaken") {
-      // Col 3 = Fee (>=0), Col 4 = P&L (includes maker rebate & funding), Col 8 = Tag
-      let netUsdc = 0;
+      // Col 3 = Fee (>=0), Col 4 = P&L, Col 8 = Tag
+      let feeSum = 0;
       for (const r of built.rows) {
-        netUsdc += Number(r[4] || 0) - Number(r[3] || 0);
-      }
-      // Compare against perp-only net realized (excluding spot fills)
-      const perpOnly = history.fills.filter((f) => !(f.dir === "Buy" || f.dir === "Sell" || String(f.coin).startsWith("@") || String(f.coin).includes("/")));
-      let expectedPerpNet = history.summary.netFundingUsdc;
-      for (const f of perpOnly) {
-        expectedPerpNet += Number(f.closedPnl || 0);
-        if (String(f.feeToken || "USDC").toUpperCase() === "USDC") {
-          expectedPerpNet -= Number(f.fee || 0);
-        }
+        feeSum += Number(r[3] || 0);
       }
       checks.awaken = {
         rows: built.rows.length,
-        netDelta: Math.abs(netUsdc - expectedPerpNet)
+        feeSum: Math.round(feeSum * 1e6) / 1e6
       };
-    } else {
-      checks[fmt] = { rows: built.rows.length };
+    } else if (fmt === "koinly" || fmt === "cointracker") {
+      let feeSum = 0;
+      for (const r of built.rows) {
+        feeSum += Number(r[5] || 0);
+      }
+      checks[fmt] = {
+        rows: built.rows.length,
+        feeSum: Math.round(feeSum * 1e6) / 1e6
+      };
     }
   }
   return checks;
@@ -188,16 +190,23 @@ async function run() {
     "",
     "## CSV Internal Consistency Checks",
     "",
-    "| Address | Generic CSV Rows | Generic PnL Drift | Generic Fee Drift | Generic Funding Drift | Awaken CSV Rows | Awaken Perp Net Drift | Koinly Rows | CoinTracker Rows |",
-    "|---|---:|---:|---:|---:|---:|---:|---:|---:|"
+    "| Address | Generic Rows | Koinly Rows | Awaken Rows | CoinTracker Rows | Generic Pos Fees | Fee Parity Drift (K/A/CT) | Generic PnL Drift |",
+    "|---|---:|---:|---:|---:|---:|---:|---:|"
   );
 
   for (const r of results) {
     const shortAddr = `\`${r.address.slice(0, 8)}...${r.address.slice(-6)}\``;
     const g = r.csvChecks.generic;
+    const k = r.csvChecks.koinly;
     const a = r.csvChecks.awaken;
+    const ct = r.csvChecks.cointracker;
+    const maxFeeDrift = Math.max(
+      Math.abs(k.feeSum - g.posFeeAll),
+      Math.abs(a.feeSum - g.posFeeAll),
+      Math.abs(ct.feeSum - g.posFeeAll)
+    );
     lines.push(
-      `| ${shortAddr} | ${g.rows.toLocaleString("en-US")} | $${g.pnlDelta.toFixed(6)} | $${g.feeDelta.toFixed(6)} | $${g.fundingDelta.toFixed(6)} | ${a.rows.toLocaleString("en-US")} | $${a.netDelta.toFixed(6)} | ${r.csvChecks.koinly.rows.toLocaleString("en-US")} | ${r.csvChecks.cointracker.rows.toLocaleString("en-US")} |`
+      `| ${shortAddr} | ${g.rows.toLocaleString("en-US")} | ${k.rows.toLocaleString("en-US")} | ${a.rows.toLocaleString("en-US")} | ${ct.rows.toLocaleString("en-US")} | $${g.posFeeAll.toFixed(4)} | $${maxFeeDrift.toFixed(6)} | $${g.pnlDelta.toFixed(6)} |`
     );
   }
 
@@ -228,7 +237,14 @@ async function run() {
     apiPerpPnl: r.apiPerpAllTimePnl,
     openUnrealized: r.openUnrealizedPnl,
     genericPnlDrift: r.csvChecks.generic.pnlDelta,
-    awakenNetDrift: r.csvChecks.awaken.netDelta
+    genericRows: r.csvChecks.generic.rows,
+    koinlyRows: r.csvChecks.koinly.rows,
+    awakenRows: r.csvChecks.awaken.rows,
+    cointrackerRows: r.csvChecks.cointracker.rows,
+    genericPosFees: r.csvChecks.generic.posFeeAll,
+    koinlyFees: r.csvChecks.koinly.feeSum,
+    awakenFees: r.csvChecks.awaken.feeSum,
+    cointrackerFees: r.csvChecks.cointracker.feeSum
   })), null, 2));
 }
 

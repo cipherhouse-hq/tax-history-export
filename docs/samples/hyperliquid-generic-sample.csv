@@ -1,7 +1,7 @@
 timestamp_utc,event_type,venue,coin,direction,side,size,price,notional_usd,closed_pnl_usdc,fee_amount,fee_currency,funding_usdc,ledger_usdc,net_usdc_delta,tx_hash,trade_id,order_id,notes
 2026-11-19T00:00:00.000Z,funding,hyperliquid,BTC,funding_paid,,2.08,,,0,0,USDC,-7.024899,0,-7.024899,,,,rate=0.0000026691
-2026-11-19T03:01:08.611Z,ledger_spotTransfer,hyperliquid,UBTC,spotTransfer,,,,,0,1,USDC,0,0.00996956,-0.99003044,0x0dea01910206e32d0f6304491b86f802022000769d0a01ffb1b2ace3c10abd17,,,
-2026-11-19T03:17:01.652Z,ledger_spotTransfer,hyperliquid,UBTC,spotTransfer,,,,,0,0,USDC,0,2.59999098,2.59999098,0x7db133db06f5cc0e7f2a04491bbb4d0201de00c0a1f8eae02179df2dc5f9a5f9,,,
+2026-11-19T03:01:08.611Z,ledger_spotTransfer,hyperliquid,UBTC,receive,,0.00996956,,,0,1,USDC,0,623.605816,622.605816,0x0dea01910206e32d0f6304491b86f802022000769d0a01ffb1b2ace3c10abd17,,,Hyperliquid spotTransfer (in UBTC)
+2026-11-19T03:17:01.652Z,ledger_spotTransfer,hyperliquid,UBTC,receive,,2.59999098,,,0,0,USDC,0,162431.836484,162431.836484,0x7db133db06f5cc0e7f2a04491bbb4d0201de00c0a1f8eae02179df2dc5f9a5f9,,,Hyperliquid spotTransfer (in UBTC)
 2026-11-19T03:31:29.950Z,perp_fill,hyperliquid,BTC,Open Short,A,0.0541,62954,3405.8114,0,1.532615,USDC,0,0,-1.532615,0xa5be7032ce63b096a73804491beb0402039a00186966cf6849871b858d678a81,174322166773567,609836792395,
 2026-11-19T03:31:29.950Z,perp_fill,hyperliquid,BTC,Open Short,A,0.00128,62954,80.58112,0,0.036261,USDC,0,0,-0.036261,0xa5be7032ce63b096a73804491beb0402039a00186966cf6849871b858d678a81,251246624239849,609836792395,
 2026-11-19T03:31:29.950Z,perp_fill,hyperliquid,BTC,Open Short,A,0.44462,62954,27990.60748,0,12.595773,USDC,0,0,-12.595773,0xa5be7032ce63b096a73804491beb0402039a00186966cf6849871b858d678a81,282558042177588,609836792395,
