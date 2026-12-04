@@ -47,6 +47,7 @@ async function trackMetricEvent(eventName) {
   try {
     await fetch("/api/metrics", {
       method: "POST",
+      keepalive: true,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ event: eventName })
     });
@@ -54,6 +55,13 @@ async function trackMetricEvent(eventName) {
     // Non-blocking telemetry
   }
 }
+
+document.addEventListener("click", (event) => {
+  const refLink = event.target?.closest?.("a[data-awaken-ref]");
+  if (refLink) {
+    trackMetricEvent("awaken_ref_clicks");
+  }
+});
 
 /* ===========================
    MODULE 1: HYPERLIQUID EXPORT
@@ -134,13 +142,17 @@ function renderTruncationBanner(truncation) {
   }
 }
 
+const AWAKEN_REFERRAL_URL = "https://awaken.tax/signup?ref=rluas1e7";
+const AWAKEN_REFERRAL_HTML =
+  `Need an Awaken account? <a href="${AWAKEN_REFERRAL_URL}" target="_blank" rel="sponsored noopener" data-awaken-ref>Sign up for Awaken</a>. Referral link: if you sign up for a paid Awaken plan through it, CipherHouse earns a commission and you get $30 off (Fish tier or above). Our export works the same with or without it.`;
+
 const FORMAT_IMPORT_HINTS = {
   koinly:
     "<strong>Koinly import path:</strong> Create a custom Exchange wallet named Hyperliquid → Import from file. Hyperunit 1:1 wrapped tokens (e.g. UBTC → BTC) are mapped with Hyperliquid USD Net Worth populated.",
   awaken:
-    "<strong>Awaken Perpetuals import path:</strong> Import this file via <strong>General Perpetuals</strong> (not \"Hyperliquid\"). Upload the separate <strong>Awaken Transfers</strong> file below for spot trades and ledger transfers.",
+    `<strong>Awaken Perpetuals import path:</strong> Import this file via <strong>General Perpetuals</strong> (not "Hyperliquid"). Upload the separate <strong>Awaken Transfers</strong> file below for spot trades and ledger transfers. ${AWAKEN_REFERRAL_HTML}`,
   awaken_standard:
-    "<strong>Awaken Transfers (Standard) import path:</strong> Import this second file via <strong>Hyperliquid CSV</strong> (or General Exchange/Blockchain CSV) so spot trades, deposits, withdrawals, and transfers are recorded alongside your perpetuals.",
+    `<strong>Awaken Transfers (Standard) import path:</strong> Import this second file via <strong>Hyperliquid CSV</strong> (or General Exchange/Blockchain CSV) so spot trades, deposits, withdrawals, and transfers are recorded alongside your perpetuals. ${AWAKEN_REFERRAL_HTML}`,
   cointracker:
     "<strong>CoinTracker import path:</strong> Add wallet → CSV (CSV-Only) and upload this 8-column file. Hyperunit 1:1 wrapped tokens (e.g. UBTC → BTC) are mapped so CoinTracker prices them accurately.",
   generic:
@@ -286,7 +298,18 @@ async function fetchPaidBundle(paymentHeaderValue) {
       });
     });
 
-    $("unlocked-downloads").classList.remove("hidden");
+    const unlockedEl = $("unlocked-downloads");
+    let refEl = $("awaken-export-referral");
+    if (!refEl) {
+      refEl = document.createElement("p");
+      refEl.id = "awaken-export-referral";
+      refEl.style.margin = "12px 0 0";
+      refEl.style.fontSize = "14px";
+      unlockedEl.appendChild(refEl);
+    }
+    refEl.innerHTML = AWAKEN_REFERRAL_HTML;
+
+    unlockedEl.classList.remove("hidden");
   } catch (err) {
     statusEl.className = "banner banner-error";
     statusEl.textContent = err instanceof Error ? err.message : String(err);

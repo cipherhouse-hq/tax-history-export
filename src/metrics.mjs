@@ -12,6 +12,7 @@ const DEFAULT_STATE = () => ({
   pay_success_tx_hashes: [],
   diff_runs_human: 0,
   diff_runs_bot: 0,
+  awaken_ref_clicks: 0,
   daily: {},
   updated_at: null
 });
@@ -36,7 +37,8 @@ function ensureDayBucket(state, dateKey) {
       pay_step_view_bot: 0,
       pay_success: 0,
       diff_runs_human: 0,
-      diff_runs_bot: 0
+      diff_runs_bot: 0,
+      awaken_ref_clicks: 0
     };
   }
   const keys = Object.keys(state.daily).sort();
@@ -161,6 +163,19 @@ export async function recordDiffRunMetric(env, request, { now } = {}) {
   return { isBot };
 }
 
+export async function recordAwakenRefClickMetric(env, request, { now } = {}) {
+  const { isBot } = classifyTraffic(request);
+  if (isBot) {
+    return { isBot: true, counted: false };
+  }
+  const state = await loadState(env);
+  const day = ensureDayBucket(state, utcDateKey(now));
+  state.awaken_ref_clicks = Number(state.awaken_ref_clicks || 0) + 1;
+  day.awaken_ref_clicks = Number(day.awaken_ref_clicks || 0) + 1;
+  await saveState(env, state);
+  return { isBot: false, counted: true };
+}
+
 /**
  * Records a confirmed paid export. Stores ONLY the tx hash (never wallet address or CSV data).
  * Deduplicates by txHash so downloading all 4 CSV formats with the same tx counts once.
@@ -209,7 +224,8 @@ export async function getPublicMetrics(env) {
         pay_step_view_bot: Number(d.pay_step_view_bot || 0),
         pay_success: Number(d.pay_success || 0),
         diff_runs_human: Number(d.diff_runs_human || 0),
-        diff_runs_bot: Number(d.diff_runs_bot || 0)
+        diff_runs_bot: Number(d.diff_runs_bot || 0),
+        awaken_ref_clicks: Number(d.awaken_ref_clicks || 0)
       };
     });
 
@@ -226,6 +242,7 @@ export async function getPublicMetrics(env) {
       : [],
     diff_runs_human: Number(state.diff_runs_human || 0),
     diff_runs_bot: Number(state.diff_runs_bot || 0),
+    awaken_ref_clicks: Number(state.awaken_ref_clicks || 0),
     daily,
     updated_at: state.updated_at || new Date().toISOString()
   };

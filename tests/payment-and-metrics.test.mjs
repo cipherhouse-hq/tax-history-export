@@ -11,6 +11,7 @@ import {
 import {
   classifyTraffic,
   getPublicMetrics,
+  recordAwakenRefClickMetric,
   recordDiffRunMetric,
   recordPayStepViewMetric,
   recordPaySuccessMetric,
@@ -147,6 +148,10 @@ test("metrics classify bots vs humans and deduplicate pay_success by txHash", as
   await recordPreviewMetric({}, botReq);
   await recordPayStepViewMetric({}, humanReq);
   await recordDiffRunMetric({}, humanReq);
+  const humanRef = await recordAwakenRefClickMetric({}, humanReq);
+  const botRef = await recordAwakenRefClickMetric({}, botReq);
+  assert.equal(humanRef.counted, true);
+  assert.equal(botRef.counted, false);
 
   const tx = "0x" + "c".repeat(64);
   const first = await recordPaySuccessMetric({}, { txHash: tx });
@@ -159,7 +164,9 @@ test("metrics classify bots vs humans and deduplicate pay_success by txHash", as
   assert.equal(pub.preview_bot, 1);
   assert.equal(pub.pay_step_view, 1);
   assert.equal(pub.diff_runs_human, 1);
+  assert.equal(pub.awaken_ref_clicks, 1);
   assert.equal(pub.pay_success, 1);
   assert.deepEqual(pub.pay_success_tx_hashes, [tx]);
   assert.equal(pub.daily.length, 1);
+  assert.equal(pub.daily[0].awaken_ref_clicks, 1);
 });

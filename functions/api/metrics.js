@@ -1,6 +1,7 @@
 import { jsonResponse, optionsResponse } from "../../src/http.mjs";
 import {
   getPublicMetrics,
+  recordAwakenRefClickMetric,
   recordDiffRunMetric,
   recordPayStepViewMetric
 } from "../../src/metrics.mjs";
@@ -29,8 +30,14 @@ export async function onRequest(context) {
         "Cache-Control": "no-store"
       });
     }
+    if (body?.event === "awaken_ref_clicks") {
+      const result = await recordAwakenRefClickMetric(env, request);
+      return jsonResponse({ ok: true, event: "awaken_ref_clicks", ...result }, 200, {
+        "Cache-Control": "no-store"
+      });
+    }
     return jsonResponse(
-      { error: "Unsupported metrics event. Expected 'pay_step_view' or 'diff_runs'." },
+      { error: "Unsupported metrics event. Expected 'pay_step_view', 'diff_runs', or 'awaken_ref_clicks'." },
       400
     );
   }
