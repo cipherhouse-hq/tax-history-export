@@ -1,7 +1,7 @@
 Date,Sent Amount,Sent Currency,Received Amount,Received Currency,Fee Amount,Fee Currency,Net Worth Amount,Net Worth Currency,Label,Description,TxHash
 2026-11-19 00:00:00,7.024899,USDC,,,,,,,cost,Hyperliquid Funding BTC rate=0.0000026691,
-2026-11-19 03:01:08,,,0.00996956,UBTC,1,USDC,,,,Hyperliquid spotTransfer (in UBTC),0x0dea01910206e32d0f6304491b86f802022000769d0a01ffb1b2ace3c10abd17
-2026-11-19 03:17:01,,,2.59999098,UBTC,,,,,,Hyperliquid spotTransfer (in UBTC),0x7db133db06f5cc0e7f2a04491bbb4d0201de00c0a1f8eae02179df2dc5f9a5f9
+2026-11-19 03:01:08,,,0.00996956,BTC,1,USDC,623.605816,USD,,Hyperliquid spotTransfer (in UBTC) [Hyperunit UBTC mapped 1:1 to BTC],0x0dea01910206e32d0f6304491b86f802022000769d0a01ffb1b2ace3c10abd17
+2026-11-19 03:17:01,,,2.59999098,BTC,,,162431.836484,USD,,Hyperliquid spotTransfer (in UBTC) [Hyperunit UBTC mapped 1:1 to BTC],0x7db133db06f5cc0e7f2a04491bbb4d0201de00c0a1f8eae02179df2dc5f9a5f9
 2026-11-19 03:31:29,0,USDC,,,1.532615,USDC,,,cost,Hyperliquid Perp Fee (Open Short BTC sz=0.0541 px=62954),0xa5be7032ce63b096a73804491beb0402039a00186966cf6849871b858d678a81
 2026-11-19 03:31:29,0,USDC,,,0.036261,USDC,,,cost,Hyperliquid Perp Fee (Open Short BTC sz=0.00128 px=62954),0xa5be7032ce63b096a73804491beb0402039a00186966cf6849871b858d678a81
 2026-11-19 03:31:29,0,USDC,,,12.595773,USDC,,,cost,Hyperliquid Perp Fee (Open Short BTC sz=0.44462 px=62954),0xa5be7032ce63b096a73804491beb0402039a00186966cf6849871b858d678a81
@@ -22,7 +22,8 @@ Date,Sent Amount,Sent Currency,Received Amount,Received Currency,Fee Amount,Fee 
 2026-11-19 05:15:06,146.79,USDC,,,8.5644,USDC,,,realized gain,Hyperliquid Perp Close Short BTC sz=0.3 px=63440,0xa79b0d74a099fcc8a91404491d3ddb020742005a3b9d1b9a4b63b8c75f9dd6b3
 2026-11-19 05:15:08,146.79,USDC,,,8.5644,USDC,,,realized gain,Hyperliquid Perp Close Short BTC sz=0.3 px=63440,0xb046d835a89828f8b1c004491d3df302014a001b439b47ca540f8388679c02e3
 2026-11-19 05:15:12,146.79,USDC,,,8.5644,USDC,,,realized gain,Hyperliquid Perp Close Short BTC sz=0.3 px=63440,0x0af751151ca036470c7104491d3e2f02030700fab7a35519aebffc67dba41031
-2026-11-19 05:15:14,97.86,USDC,,,8.5644,USDC,,,realized gain,Hyperliquid Perp Short > Long BTC sz=0.3 px=63440,0x569722071745650a581004491d3e5602013e00ecb24883dcfa5fcd59d6493ef4
+2026-11-19 05:15:14,97.86,USDC,,,5.7096,USDC,,,realized gain,Hyperliquid Perp Close Short BTC sz=0.2 px=63440 [split close leg of Short > Long],0x569722071745650a581004491d3e5602013e00ecb24883dcfa5fcd59d6493ef4
+2026-11-19 05:15:14,0,USDC,,,2.8548,USDC,,,cost,Hyperliquid Perp Fee (Open Long BTC sz=0.1 px=63440) [split open leg of Short > Long],0x569722071745650a581004491d3e5602013e00ecb24883dcfa5fcd59d6493ef4
 2026-11-19 05:15:16,0,USDC,,,8.5644,USDC,,,cost,Hyperliquid Perp Fee (Open Long BTC sz=0.3 px=63440),0x95c6c247a1db766e974004491d3e69020130002d3cde9540398f6d9a60df5059
 2026-11-19 05:15:17,0,USDC,,,8.5644,USDC,,,cost,Hyperliquid Perp Fee (Open Long BTC sz=0.3 px=63440),0x000c001de05f8691018504491d3e7d0201f400037b52a563a3d4ab709f53607b
 2026-11-19 05:15:19,0,USDC,,,8.5644,USDC,,,cost,Hyperliquid Perp Fee (Open Long BTC sz=0.3 px=63440),0xc5569bfbaea72f32c6d004491d3e920201f800e149aa4e04691f474e6dab091d
@@ -249,3 +250,4 @@ Date,Sent Amount,Sent Currency,Received Amount,Received Currency,Fee Amount,Fee 
 2026-12-04 12:00:00,1.090801,USDC,,,,,,,cost,Hyperliquid Funding BTC rate=0.0000082045,
 2026-12-04 13:00:00,1.689739,USDC,,,,,,,cost,Hyperliquid Funding BTC rate=0.0000125,
 2026-12-04 14:00:00,1.686392,USDC,,,,,,,cost,Hyperliquid Funding BTC rate=0.0000125,
+2026-12-04 15:00:00,1.673301,USDC,,,,,,,cost,Hyperliquid Funding BTC rate=0.0000125,

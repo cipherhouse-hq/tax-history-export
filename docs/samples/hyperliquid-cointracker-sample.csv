@@ -1,7 +1,7 @@
 Date,Received Quantity,Received Currency,Sent Quantity,Sent Currency,Fee Amount,Fee Currency,Tag
 11/19/2026 00:00:00,,,7.024899,USDC,,,margin fee
-11/19/2026 03:01:08,0.00996956,UBTC,,,1,USDC,
-11/19/2026 03:17:01,2.59999098,UBTC,,,,,
+11/19/2026 03:01:08,0.00996956,BTC,,,1,USDC,
+11/19/2026 03:17:01,2.59999098,BTC,,,,,
 11/19/2026 03:31:29,,,0,USDC,1.532615,USDC,margin fee
 11/19/2026 03:31:29,,,0,USDC,0.036261,USDC,margin fee
 11/19/2026 03:31:29,,,0,USDC,12.595773,USDC,margin fee
@@ -22,7 +22,8 @@ Date,Received Quantity,Received Currency,Sent Quantity,Sent Currency,Fee Amount,
 11/19/2026 05:15:06,,,146.79,USDC,8.5644,USDC,margin loss
 11/19/2026 05:15:08,,,146.79,USDC,8.5644,USDC,margin loss
 11/19/2026 05:15:12,,,146.79,USDC,8.5644,USDC,margin loss
-11/19/2026 05:15:14,,,97.86,USDC,8.5644,USDC,margin loss
+11/19/2026 05:15:14,,,97.86,USDC,5.7096,USDC,margin loss
+11/19/2026 05:15:14,,,0,USDC,2.8548,USDC,margin fee
 11/19/2026 05:15:16,,,0,USDC,8.5644,USDC,margin fee
 11/19/2026 05:15:17,,,0,USDC,8.5644,USDC,margin fee
 11/19/2026 05:15:19,,,0,USDC,8.5644,USDC,margin fee
@@ -249,3 +250,4 @@ Date,Received Quantity,Received Currency,Sent Quantity,Sent Currency,Fee Amount,
 12/04/2026 12:00:00,,,1.090801,USDC,,,margin fee
 12/04/2026 13:00:00,,,1.689739,USDC,,,margin fee
 12/04/2026 14:00:00,,,1.686392,USDC,,,margin fee
+12/04/2026 15:00:00,,,1.673301,USDC,,,margin fee

@@ -134,12 +134,29 @@ function renderTruncationBanner(truncation) {
   }
 }
 
+const FORMAT_IMPORT_HINTS = {
+  koinly:
+    "<strong>Koinly import path:</strong> Create a custom Exchange wallet named Hyperliquid → Import from file. Hyperunit 1:1 wrapped tokens (e.g. UBTC → BTC) are mapped with Hyperliquid USD Net Worth populated.",
+  awaken:
+    "<strong>Awaken Perpetuals import path:</strong> Import this file via <strong>General Perpetuals</strong> (not \"Hyperliquid\"). Upload the separate <strong>Awaken Transfers</strong> file below for spot trades and ledger transfers.",
+  awaken_standard:
+    "<strong>Awaken Transfers (Standard) import path:</strong> Import this second file via <strong>Hyperliquid CSV</strong> (or General Exchange/Blockchain CSV) so spot trades, deposits, withdrawals, and transfers are recorded alongside your perpetuals.",
+  cointracker:
+    "<strong>CoinTracker import path:</strong> Add wallet → CSV (CSV-Only) and upload this 8-column file. Hyperunit 1:1 wrapped tokens (e.g. UBTC → BTC) are mapped so CoinTracker prices them accurately.",
+  generic:
+    "<strong>Generic Audit CSV:</strong> Raw CPA/spreadsheet ledger preserving original Hyperliquid tickers (e.g. UBTC), signed fees/rebates, split flip legs, and exact net USDC deltas."
+};
+
 function renderPreviewTable(format) {
   if (!state.previewData) return;
   const preview = state.previewData.previews[format];
   if (!preview) return;
 
   $("preview-row-meta").textContent = `Showing ${preview.previewRowCount} of ${fmtInt(preview.totalRows)} rows`;
+  const hintEl = $("format-import-hint");
+  if (hintEl) {
+    hintEl.innerHTML = FORMAT_IMPORT_HINTS[format] || "";
+  }
 
   const table = $("preview-table");
   const thead = table.querySelector("thead");
@@ -239,13 +256,14 @@ async function fetchPaidBundle(paymentHeaderValue) {
       : "confirmed";
 
     $("unlocked-receipt-banner").innerHTML = `
-      <strong>Payment Confirmed — All 4 Full CSV Files Ready</strong>
-      Verified 5.00 USDC payment (${txLink}). Download any format below without paying again.
+      <strong>Payment Confirmed — All 5 Full CSV Files Ready</strong>
+      Verified 5.00 USDC payment (${txLink}). For Awaken, import <strong>Awaken Perpetuals</strong> via "General Perpetuals" and <strong>Awaken Transfers</strong> via "Hyperliquid CSV".
     `;
 
     const labels = {
       koinly: "Download Koinly Universal CSV",
-      awaken: "Download Awaken Perpetuals CSV",
+      awaken: "Download Awaken Perpetuals CSV (General Perpetuals)",
+      awaken_standard: "Download Awaken Transfers CSV (Standard / Hyperliquid)",
       cointracker: "Download CoinTracker CSV",
       generic: "Download Generic Audit CSV"
     };

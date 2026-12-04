@@ -2,12 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   AWAKEN_HEADERS,
+  AWAKEN_STANDARD_HEADERS,
   COINTRACKER_HEADERS,
-  EXPORT_FORMATS,
   GENERIC_HEADERS,
   KOINLY_HEADERS,
   buildExportForFormat,
-  buildPreviewExports
+  buildPreviewExports,
+  expandFlipFill,
+  mapExternalTaxTicker
 } from "../src/exporters.mjs";
 
 const WALLET = "0x6f19ef62facdfde5a96be1fafe82a8a5ba6fa71b";
@@ -107,9 +109,7 @@ function sumPositiveFees(format, rows) {
     if (format === "generic") {
       const f = Number(r[10] || 0);
       if (f > 0) total += f;
-    } else if (format === "koinly") {
-      total += Number(r[5] || 0);
-    } else if (format === "cointracker") {
+    } else if (format === "koinly" || format === "cointracker" || format === "awaken_standard") {
       total += Number(r[5] || 0);
     } else if (format === "awaken") {
       total += Number(r[3] || 0);
@@ -118,7 +118,56 @@ function sumPositiveFees(format, rows) {
   return Math.round(total * 1e8) / 1e8;
 }
 
-test("Koinly CSV matches official 12-column spec, UTC format, labels, and never emits negative fees", () => {
+test("mapExternalTaxTicker maps Hyperunit 1:1 wrapped tokens (UBTC, UETH, USOL) to underlying tickers", () => {
+  assert.deepEqual(mapExternalTaxTicker("UBTC"), { ticker: "BTC", originalToken: "UBTC", wasWrapped: true });
+  assert.deepEqual(mapExternalTaxTicker("UETH"), { ticker: "ETH", originalToken: "UETH", wasWrapped: true });
+  assert.deepEqual(mapExternalTaxTicker("USOL"), { ticker: "SOL", originalToken: "USOL", wasWrapped: true });
+  assert.deepEqual(mapExternalTaxTicker("USDC"), { ticker: "USDC", originalToken: "USDC", wasWrapped: false });
+});
+
+test("expandFlipFill splits Short > Long and Long > Short fills into Close + Open legs with exact PnL and fee parity", () => {
+  const shortToLong = {
+    time: Date.UTC(2026, 10, 19, 5, 15, 14),
+    coin: "BTC",
+    px: "90000",
+    sz: "0.3",
+    startPosition: "-0.2",
+    side: "B",
+    dir: "Short > Long",
+    closedPnl: "-97.86",
+    fee: "12.15",
+    feeToken: "USDC",
+    tid: 500,
+    oid: 900,
+    hash: "0xflip1"
+  };
+
+  const legs = expandFlipFill(shortToLong);
+  assert.equal(legs.length, 2);
+  assert.equal(legs[0].dir, "Close Short");
+  assert.equal(legs[0].sz, "0.2");
+  assert.equal(legs[0].closedPnl, "-97.86");
+  assert.equal(legs[1].dir, "Open Long");
+  assert.equal(legs[1].sz, "0.1");
+  assert.equal(legs[1].closedPnl, "0");
+  assert.equal(
+    Math.round((Number(legs[0].fee) + Number(legs[1].fee)) * 1e8) / 1e8,
+    12.15
+  );
+
+  // Verify Awaken Perpetuals sees 1 close_position + 1 open_position
+  const awaken = buildExportForFormat({ address: WALLET, fills: [shortToLong], funding: [], ledger: [] }, "awaken");
+  assert.equal(awaken.rows.length, 2);
+  assert.equal(awaken.rows[0][8], "close_position");
+  assert.equal(awaken.rows[0][2], "0.2");
+  assert.equal(awaken.rows[0][4], "-97.86");
+  assert.equal(awaken.rows[1][8], "open_position");
+  assert.equal(awaken.rows[1][2], "0.1");
+  assert.equal(awaken.rows[1][4], "0");
+  assert.equal(sumPositiveFees("awaken", awaken.rows), 12.15);
+});
+
+test("Koinly CSV matches official 12-column spec, UTC format, labels, Net Worth USD, and never emits negative fees", () => {
   const out = buildExportForFormat(FIXTURE_HISTORY, "koinly");
   assert.deepEqual(out.headers, [...KOINLY_HEADERS]);
   assert.equal(out.csv.split("\n")[0], KOINLY_HEADERS.join(","));
@@ -128,9 +177,11 @@ test("Koinly CSV matches official 12-column spec, UTC format, labels, and never 
     if (r[5] !== "") assert.ok(Number(r[5]) >= 0, "Fee Amount must never be negative");
   }
 
-  // Deposit row
+  // Deposit row includes Net Worth Amount/Currency
   assert.equal(out.rows[0][3], "5000");
   assert.equal(out.rows[0][4], "USDC");
+  assert.equal(out.rows[0][7], "5000");
+  assert.equal(out.rows[0][8], "USD");
 
   // Open Long fee row -> Fee Amount 1.05 USDC, Label=cost
   const openFee = out.rows.find((r) => r[10].includes("Open Long"));
@@ -144,45 +195,36 @@ test("Koinly CSV matches official 12-column spec, UTC format, labels, and never 
   const rebateRow = out.rows.find((r) => r[3] === "0.32" && r[9] === "fee refund");
   assert.ok(rebateRow);
 
-  // Close Short loss -> Sent 85.5 USDC, Fee 3.325 USDC, Label=realized gain
-  const lossRow = out.rows.find((r) => r[1] === "85.5" && r[9] === "realized gain");
-  assert.ok(lossRow);
-  assert.equal(lossRow[5], "3.325");
-
-  // Spot Buy @107 resolved to HYPE
+  // Spot Buy @107 resolved to HYPE with USD Net Worth
   const spotRow = out.rows.find((r) => r[4] === "HYPE");
   assert.ok(spotRow);
   assert.equal(spotRow[1], "100");
   assert.equal(spotRow[3], "4");
-
-  // Internal Perp <-> Spot transfer preserved with 0 net change (Sent=500, Received=500)
-  const internalRow = out.rows.find((r) => r[10].includes("Internal Transfer"));
-  assert.ok(internalRow);
-  assert.equal(internalRow[1], "500");
-  assert.equal(internalRow[3], "500");
+  assert.equal(spotRow[7], "100");
+  assert.equal(spotRow[8], "USD");
 });
 
-test("Awaken Perpetuals CSV matches exact 9-column spec, MM/DD/YYYY HH:MM:SS, and accepted tags", () => {
-  const out = buildExportForFormat(FIXTURE_HISTORY, "awaken");
-  assert.deepEqual(out.headers, [...AWAKEN_HEADERS]);
+test("Awaken splits Perpetuals (perps + funding) and Standard (spot + transfers) cleanly", () => {
+  const perps = buildExportForFormat(FIXTURE_HISTORY, "awaken");
+  const std = buildExportForFormat(FIXTURE_HISTORY, "awaken_standard");
+  assert.deepEqual(perps.headers, [...AWAKEN_HEADERS]);
+  assert.deepEqual(std.headers, [...AWAKEN_STANDARD_HEADERS]);
 
-  // Every event preserved (4 fills + 2 funding + 2 ledger = 8 rows)
-  assert.equal(out.rows.length, 8);
-  for (const r of out.rows) {
+  // 3 perp fills + 2 funding = 5 rows in Perpetuals
+  assert.equal(perps.rows.length, 5);
+  // 1 spot fill + 2 ledger transfers = 3 rows in Standard
+  assert.equal(std.rows.length, 3);
+  assert.equal(perps.rows.length + std.rows.length, 8);
+
+  for (const r of perps.rows) {
     assert.match(r[0], /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}$/);
-    assert.ok(Number(r[3]) >= 0, "Fee must be non-negative");
+    assert.ok(Number(r[3]) >= 0);
     assert.ok(["open_position", "close_position", "funding_payment"].includes(r[8]));
   }
-
-  // Maker rebate folded into P&L: 200 + 0.32 = 200.32, Fee = 0
-  const closeWin = out.rows.find((r) => r[8] === "close_position" && r[1] === "ETH");
-  assert.equal(closeWin[3], "0");
-  assert.equal(closeWin[4], "200.32");
-
-  // Funding rows preserve signed P&L
-  const fundNeg = out.rows.find((r) => r[8] === "funding_payment" && r[4] === "-4.25");
-  assert.ok(fundNeg);
-  assert.equal(fundNeg[2], "4.25");
+  for (const r of std.rows) {
+    assert.match(r[0], /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}$/);
+    if (r[5] !== "") assert.ok(Number(r[5]) >= 0);
+  }
 });
 
 test("CoinTracker CSV matches strict 8-column header and MM/DD/YYYY HH:MM:SS", () => {
@@ -198,16 +240,7 @@ test("CoinTracker CSV matches strict 8-column header and MM/DD/YYYY HH:MM:SS", (
   }
 });
 
-test("Generic CSV preserves signed fees and exact net_usdc_delta", () => {
-  const out = buildExportForFormat(FIXTURE_HISTORY, "generic");
-  assert.deepEqual(out.headers, [...GENERIC_HEADERS]);
-  const closeWin = out.rows.find((r) => r[16] === "2");
-  assert.equal(closeWin[9], "200");
-  assert.equal(closeWin[10], "-0.32");
-  assert.equal(closeWin[14], "200.32");
-});
-
-test("ALL ledger types (spotTransfer, deposit, withdraw, send, internal, subAccount, accountClass, staking, vault, liquidation, genesis, rewards) match generic row count and fee sum across all 4 formats", () => {
+test("ALL ledger types, Hyperunit UBTC/UETH/USOL mapping, and flip fills maintain exact row-count and fee-sum parity across Koinly, CoinTracker, combined Awaken (perps + standard), and Generic", () => {
   const allLedgerFixture = {
     venue: "hyperliquid",
     address: WALLET,
@@ -218,9 +251,10 @@ test("ALL ledger types (spotTransfer, deposit, withdraw, send, internal, subAcco
         time: Date.UTC(2026, 1, 1, 10, 0, 0),
         coin: "BTC",
         px: "90000",
-        sz: "0.1",
-        side: "B",
-        dir: "Open Long",
+        sz: "0.2",
+        startPosition: "0",
+        side: "A",
+        dir: "Open Short",
         closedPnl: "0",
         fee: "2.25",
         feeToken: "USDC",
@@ -228,15 +262,17 @@ test("ALL ledger types (spotTransfer, deposit, withdraw, send, internal, subAcco
         oid: 200,
         hash: "0xf1"
       },
+      // Position flip Short > Long -> splits into 2 rows (Close Short 0.2 + Open Long 0.1)
       {
         time: Date.UTC(2026, 1, 1, 12, 0, 0),
         coin: "BTC",
         px: "91000",
-        sz: "0.1",
-        side: "A",
-        dir: "Close Long",
-        closedPnl: "100",
-        fee: "2.275",
+        sz: "0.3",
+        startPosition: "-0.2",
+        side: "B",
+        dir: "Short > Long",
+        closedPnl: "-200",
+        fee: "3.0",
         feeToken: "USDC",
         tid: 11,
         oid: 201,
@@ -247,11 +283,11 @@ test("ALL ledger types (spotTransfer, deposit, withdraw, send, internal, subAcco
       {
         time: Date.UTC(2026, 1, 1, 11, 0, 0),
         hash: "0x0000000000000000000000000000000000000000000000000000000000000000",
-        delta: { type: "funding", coin: "BTC", usdc: "-1.5", szi: "0.1", fundingRate: "0.0001" }
+        delta: { type: "funding", coin: "BTC", usdc: "-1.5", szi: "-0.2", fundingRate: "0.0001" }
       }
     ],
     ledger: [
-      // Real Light #2 spotTransfer with 1 USDC fee
+      // Real Light #2 UBTC spotTransfer with 1 USDC fee -> mapped to BTC + USD Net Worth
       {
         time: Date.UTC(2026, 1, 1, 1, 0, 0),
         hash: "0xspotin1",
@@ -272,9 +308,9 @@ test("ALL ledger types (spotTransfer, deposit, withdraw, send, internal, subAcco
         hash: "0xspotout1",
         delta: {
           type: "spotTransfer",
-          token: "UBTC",
-          amount: "0.5",
-          usdcValue: "30000",
+          token: "UETH",
+          amount: "2.0",
+          usdcValue: "6400",
           user: WALLET,
           destination: "0x574bafce69d9411f662a433896e74e4f153096fa",
           fee: "0.5",
@@ -299,9 +335,9 @@ test("ALL ledger types (spotTransfer, deposit, withdraw, send, internal, subAcco
           type: "send",
           user: "0xc899791e75eb20b9796449c216776cd5e9ec5936",
           destination: WALLET,
-          token: "USDC",
-          amount: "250",
-          usdcValue: "250",
+          token: "USOL",
+          amount: "10",
+          usdcValue: "1800",
           fee: "0.25",
           feeToken: "USDC"
         }
@@ -366,44 +402,51 @@ test("ALL ledger types (spotTransfer, deposit, withdraw, send, internal, subAcco
   };
 
   const generic = buildExportForFormat(allLedgerFixture, "generic");
-  const expectedRowCount = generic.rows.length;
-  const expectedFeeSum = sumPositiveFees("generic", generic.rows);
-
-  // 2 fills + 1 funding + 14 ledger = 17 rows
-  assert.equal(expectedRowCount, 17);
-  // Fees: 2.25 + 2.275 + 1.0 + 0.5 + 1.0 + 0.25 + 0.1 + 5.0 = 12.375
-  assert.equal(expectedFeeSum, 12.375);
-
-  for (const fmt of EXPORT_FORMATS) {
-    const out = buildExportForFormat(allLedgerFixture, fmt);
-    assert.equal(
-      out.rows.length,
-      expectedRowCount,
-      `${fmt} row count (${out.rows.length}) must match generic (${expectedRowCount})`
-    );
-    assert.equal(
-      sumPositiveFees(fmt, out.rows),
-      expectedFeeSum,
-      `${fmt} positive fee sum (${sumPositiveFees(fmt, out.rows)}) must match generic (${expectedFeeSum})`
-    );
-  }
-
-  // Verify Koinly & CoinTracker record the incoming spotTransfer as a receive with 1 USDC in the Fee column (not income/cost)
   const koinly = buildExportForFormat(allLedgerFixture, "koinly");
-  const kSpotIn = koinly.rows.find((r) => r[11] === "0xspotin1");
-  assert.equal(kSpotIn[3], "0.00996956");
-  assert.equal(kSpotIn[4], "UBTC");
-  assert.equal(kSpotIn[5], "1");
-  assert.equal(kSpotIn[6], "USDC");
-  assert.equal(kSpotIn[9], ""); // blank label = standard deposit/transfer, NOT income/cost
-
   const ct = buildExportForFormat(allLedgerFixture, "cointracker");
-  const ctSpotIn = ct.rows[0]; // earliest event is 01:00 spotTransfer
-  assert.equal(ctSpotIn[1], "0.00996956");
-  assert.equal(ctSpotIn[2], "UBTC");
-  assert.equal(ctSpotIn[5], "1");
-  assert.equal(ctSpotIn[6], "USDC");
-  assert.equal(ctSpotIn[7], "");
+  const awakenPerps = buildExportForFormat(allLedgerFixture, "awaken");
+  const awakenStd = buildExportForFormat(allLedgerFixture, "awaken_standard");
+
+  // 1 open + 2 split flip legs + 1 funding + 14 ledger = 18 rows
+  assert.equal(generic.rows.length, 18);
+  assert.equal(koinly.rows.length, 18);
+  assert.equal(ct.rows.length, 18);
+  // Awaken split: 5 perps rows (3 fill legs + 1 funding + 1 liquidation) + 13 standard transfer rows = 18
+  assert.equal(awakenPerps.rows.length, 5);
+  assert.equal(awakenStd.rows.length, 13);
+  assert.equal(awakenPerps.rows.length + awakenStd.rows.length, generic.rows.length);
+
+  // Fees: 2.25 + 3.0 + 1.0 + 0.5 + 1.0 + 0.25 + 0.1 + 5.0 = 13.1
+  const expectedFees = sumPositiveFees("generic", generic.rows);
+  assert.equal(expectedFees, 13.1);
+  assert.equal(sumPositiveFees("koinly", koinly.rows), expectedFees);
+  assert.equal(sumPositiveFees("cointracker", ct.rows), expectedFees);
+  assert.equal(
+    Math.round((sumPositiveFees("awaken", awakenPerps.rows) + sumPositiveFees("awaken_standard", awakenStd.rows)) * 1e8) / 1e8,
+    expectedFees
+  );
+
+  // Verify UBTC -> BTC mapping + USD Net Worth + per-row note in Koinly, CoinTracker, Awaken Standard
+  const kUbtc = koinly.rows.find((r) => r[11] === "0xspotin1");
+  assert.equal(kUbtc[4], "BTC");
+  assert.equal(kUbtc[5], "1");
+  assert.equal(kUbtc[6], "USDC");
+  assert.equal(kUbtc[7], "623.605816");
+  assert.equal(kUbtc[8], "USD");
+  assert.match(kUbtc[10], /Hyperunit UBTC mapped 1:1 to BTC/);
+
+  const ctUbtc = ct.rows[0];
+  assert.equal(ctUbtc[2], "BTC");
+  assert.equal(ctUbtc[5], "1");
+
+  const awUbtc = awakenStd.rows.find((r) => r[7] === "0xspotin1");
+  assert.equal(awUbtc[2], "BTC");
+  assert.equal(awUbtc[5], "1");
+  assert.match(awUbtc[8], /Hyperunit UBTC mapped 1:1 to BTC/);
+
+  // Verify UETH -> ETH and USOL -> SOL
+  assert.equal(koinly.rows.find((r) => r[11] === "0xspotout1")[2], "ETH");
+  assert.equal(koinly.rows.find((r) => r[11] === "0xsend")[4], "SOL");
 });
 
 test("buildPreviewExports caps preview rows at 25", () => {

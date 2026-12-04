@@ -611,7 +611,7 @@ export function buildX402DiscoveryManifest(origin, env = {}) {
         queryParams: {
           address: "0x...",
           year: "2026|2025|2024|all",
-          format: "koinly|awaken|cointracker|generic|all"
+          format: "koinly|awaken|awaken_standard|cointracker|generic|all"
         }
       }
     ]

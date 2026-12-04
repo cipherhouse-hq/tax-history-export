@@ -1,10 +1,65 @@
 import { isSpotFill, resolveSpotCoin } from "./hyperliquid.mjs";
 
-export const EXPORT_FORMATS = Object.freeze(["koinly", "awaken", "cointracker", "generic"]);
+export const EXPORT_FORMATS = Object.freeze([
+  "koinly",
+  "awaken",
+  "awaken_standard",
+  "cointracker",
+  "generic"
+]);
+
+/**
+ * Hyperliquid Hyperunit 1:1 wrapped spot tokens.
+ * Tax apps (Koinly, CoinTracker, Awaken) often resolve "UBTC" etc. to unrelated
+ * microcap tokens (~$1), distorting cost basis by ~60,000x. We map these 1:1 to
+ * their underlying tickers for tax-app exports while preserving the original
+ * Hyperliquid token in row notes and in the Generic audit CSV.
+ */
+export const HYPERUNIT_WRAPPED_MAP = Object.freeze({
+  UBTC: "BTC",
+  UETH: "ETH",
+  USOL: "SOL",
+  UFART: "FARTCOIN",
+  UPUMP: "PUMP",
+  UXPL: "XPL",
+  UBONK: "BONK",
+  UENA: "ENA",
+  UAAVE: "AAVE",
+  ULINK: "LINK",
+  UUNI: "UNI",
+  UDOGE: "DOGE",
+  UXRP: "XRP",
+  UADA: "ADA",
+  USUI: "SUI",
+  UPEPE: "PEPE",
+  UARB: "ARB",
+  UOP: "OP",
+  UAVAX: "AVAX"
+});
+
+export function mapExternalTaxTicker(token) {
+  const raw = String(token || "").trim().toUpperCase();
+  if (raw && Object.prototype.hasOwnProperty.call(HYPERUNIT_WRAPPED_MAP, raw)) {
+    return {
+      ticker: HYPERUNIT_WRAPPED_MAP[raw],
+      originalToken: raw,
+      wasWrapped: true
+    };
+  }
+  return {
+    ticker: raw || "USDC",
+    originalToken: raw || "USDC",
+    wasWrapped: false
+  };
+}
 
 function toNum(val) {
   const n = Number(val);
   return Number.isFinite(n) ? n : 0;
+}
+
+function round8(n) {
+  return Math.round(n * 1e8) / 1e8;
 }
 
 function fmtNum(n, maxDecimals = 8) {
@@ -69,11 +124,56 @@ function normAddr(addr) {
 }
 
 /**
+ * Splits a position-flip fill ("Short > Long" or "Long > Short") into:
+ *   1. Close leg (size = |startPosition|, 100% of closedPnl, proportional fee)
+ *   2. Open leg  (size = sz - |startPosition|, closedPnl = 0, remainder fee)
+ * Fee subtraction guarantees closeFee + openFee === originalFee with zero rounding drift.
+ */
+export function expandFlipFill(fill) {
+  const dir = String(fill?.dir || "").trim();
+  const isShortToLong = dir === "Short > Long";
+  const isLongToShort = dir === "Long > Short";
+  if (!isShortToLong && !isLongToShort) {
+    return [fill];
+  }
+
+  const totalSz = Math.abs(toNum(fill.sz));
+  const closeSz = Math.abs(toNum(fill.startPosition));
+  const openSz = round8(totalSz - closeSz);
+
+  if (!(closeSz > 1e-12 && openSz > 1e-12 && totalSz > 1e-12)) {
+    return [fill];
+  }
+
+  const totalFee = toNum(fill.fee);
+  const closeFee = round8(totalFee * (closeSz / totalSz));
+  const openFee = round8(totalFee - closeFee);
+
+  const closeLeg = {
+    ...fill,
+    sz: fmtNum(closeSz),
+    dir: isShortToLong ? "Close Short" : "Close Long",
+    closedPnl: fill.closedPnl ?? "0",
+    fee: fmtNum(closeFee),
+    _splitNote: `split close leg of ${dir}`
+  };
+
+  const openLeg = {
+    ...fill,
+    sz: fmtNum(openSz),
+    startPosition: "0",
+    dir: isShortToLong ? "Open Long" : "Open Short",
+    closedPnl: "0",
+    fee: fmtNum(openFee),
+    _splitNote: `split open leg of ${dir}`
+  };
+
+  return [closeLeg, openLeg];
+}
+
+/**
  * Normalizes any Hyperliquid userNonFundingLedgerUpdates entry into a canonical structure
- * so NO ledger type (deposit, withdraw, spotTransfer, send, internalTransfer,
- * subAccountTransfer, accountClassTransfer, spotGenesis, rewardsClaim, cStakingTransfer,
- * vaultDeposit, vaultWithdraw, vaultCreate, vaultDistribution, liquidation, etc.)
- * or its fee is ever silently dropped in any export format.
+ * so NO ledger type or its fee is ever silently dropped in any export format.
  */
 export function normalizeLedgerEvent(item, walletAddress = "") {
   const d = item?.delta || {};
@@ -96,11 +196,9 @@ export function normalizeLedgerEvent(item, walletAddress = "") {
           ? String(d.token || "USDC").trim().toUpperCase() || "USDC"
           : "USDC";
 
-  // Helper to decide receive vs send for transfers with user/destination
   const isIncoming = (() => {
     if (me && destAddr && destAddr === me && userAddr !== me) return true;
     if (me && userAddr && userAddr === me && destAddr !== me) return false;
-    // Fallback when walletAddress is omitted in unit fixtures: default to receive if destination is set
     return Boolean(destAddr && !userAddr);
   })();
 
@@ -112,10 +210,12 @@ export function normalizeLedgerEvent(item, walletAddress = "") {
       token: "USDC",
       amount: amt,
       usdcValue: amt,
+      usdWorth: amt,
       fee,
       feeCurrency,
       koinlyLabel: "",
       cointrackerTag: "",
+      awakenStandardTag: "",
       awakenPnl: 0,
       txHash,
       description: "Hyperliquid Deposit"
@@ -130,10 +230,12 @@ export function normalizeLedgerEvent(item, walletAddress = "") {
       token: "USDC",
       amount: amt,
       usdcValue: -amt,
+      usdWorth: amt,
       fee,
       feeCurrency,
       koinlyLabel: "",
       cointrackerTag: "",
+      awakenStandardTag: "",
       awakenPnl: 0,
       txHash,
       description: "Hyperliquid Withdrawal"
@@ -151,10 +253,12 @@ export function normalizeLedgerEvent(item, walletAddress = "") {
       token,
       amount: amt,
       usdcValue: dir === "receive" ? usdcVal : -usdcVal,
+      usdWorth: usdcVal > 0 ? usdcVal : null,
       fee,
       feeCurrency,
       koinlyLabel: "",
       cointrackerTag: "",
+      awakenStandardTag: "",
       awakenPnl: 0,
       txHash,
       description: `Hyperliquid ${type} (${dir === "receive" ? "in" : "out"} ${token})`
@@ -170,10 +274,12 @@ export function normalizeLedgerEvent(item, walletAddress = "") {
       token: "USDC",
       amount: amt,
       usdcValue: dir === "receive" ? amt : -amt,
+      usdWorth: amt,
       fee,
       feeCurrency,
       koinlyLabel: "",
       cointrackerTag: "",
+      awakenStandardTag: "",
       awakenPnl: 0,
       txHash,
       description: `Hyperliquid ${type} (${dir === "receive" ? "in" : "out"})`
@@ -189,10 +295,12 @@ export function normalizeLedgerEvent(item, walletAddress = "") {
       token: "USDC",
       amount: amt,
       usdcValue: 0,
+      usdWorth: amt,
       fee,
       feeCurrency,
       koinlyLabel: "",
       cointrackerTag: "",
+      awakenStandardTag: "",
       awakenPnl: 0,
       txHash,
       description: `Hyperliquid Internal Transfer (${dirLabel})`
@@ -209,10 +317,12 @@ export function normalizeLedgerEvent(item, walletAddress = "") {
       token,
       amount: amt,
       usdcValue: 0,
+      usdWorth: null,
       fee,
       feeCurrency,
       koinlyLabel: d.isDeposit ? "to pool" : "from pool",
       cointrackerTag: "",
+      awakenStandardTag: "",
       awakenPnl: 0,
       txHash,
       description: `Hyperliquid Staking ${d.isDeposit ? "Deposit" : "Withdrawal"} (${token})`
@@ -227,10 +337,12 @@ export function normalizeLedgerEvent(item, walletAddress = "") {
       token: "USDC",
       amount: amt,
       usdcValue: -amt,
+      usdWorth: amt,
       fee,
       feeCurrency,
       koinlyLabel: "to pool",
       cointrackerTag: "",
+      awakenStandardTag: "",
       awakenPnl: 0,
       txHash,
       description: `Hyperliquid ${type}`
@@ -245,10 +357,12 @@ export function normalizeLedgerEvent(item, walletAddress = "") {
       token: "USDC",
       amount: amt,
       usdcValue: amt,
+      usdWorth: amt,
       fee,
       feeCurrency,
       koinlyLabel: "from pool",
       cointrackerTag: "",
+      awakenStandardTag: "",
       awakenPnl: 0,
       txHash,
       description: "Hyperliquid Vault Withdrawal"
@@ -264,10 +378,12 @@ export function normalizeLedgerEvent(item, walletAddress = "") {
       token,
       amount: amt,
       usdcValue: token === "USDC" ? amt : 0,
+      usdWorth: token === "USDC" ? amt : null,
       fee,
       feeCurrency,
       koinlyLabel: "reward",
       cointrackerTag: "airdrop",
+      awakenStandardTag: "claim_rewards",
       awakenPnl: token === "USDC" ? amt : 0,
       txHash,
       description: `Hyperliquid ${type}`
@@ -283,10 +399,12 @@ export function normalizeLedgerEvent(item, walletAddress = "") {
       token,
       amount: amt,
       usdcValue: token === "USDC" ? amt : 0,
+      usdWorth: token === "USDC" ? amt : null,
       fee,
       feeCurrency,
       koinlyLabel: "airdrop",
       cointrackerTag: "airdrop",
+      awakenStandardTag: "airdrop",
       awakenPnl: 0,
       txHash,
       description: `Hyperliquid Spot Genesis (${token})`
@@ -302,17 +420,18 @@ export function normalizeLedgerEvent(item, walletAddress = "") {
       token: "USDC",
       amount: amt,
       usdcValue: -amt,
+      usdWorth: amt,
       fee,
       feeCurrency,
       koinlyLabel: "realized gain",
       cointrackerTag: "margin loss",
+      awakenStandardTag: "",
       awakenPnl: -amt,
       txHash,
       description: `Hyperliquid Liquidation (${d.leverageType || "perp"})`
     };
   }
 
-  // Fallback for any other/future Hyperliquid ledger update type: preserve row & fee
   const rawVal = toNum(d.usdc ?? d.amount ?? 0);
   const token = String(d.token || "USDC").trim().toUpperCase();
   const dir = rawVal < 0 ? "send" : "receive";
@@ -322,10 +441,12 @@ export function normalizeLedgerEvent(item, walletAddress = "") {
     token,
     amount: Math.abs(rawVal),
     usdcValue: token === "USDC" ? rawVal : 0,
+    usdWorth: token === "USDC" ? Math.abs(rawVal) : null,
     fee,
     feeCurrency,
     koinlyLabel: "",
     cointrackerTag: "",
+    awakenStandardTag: "",
     awakenPnl: 0,
     txHash,
     description: `Hyperliquid Ledger (${type})`
@@ -333,13 +454,22 @@ export function normalizeLedgerEvent(item, walletAddress = "") {
 }
 
 /**
- * Builds a unified chronological timeline of raw events so every exporter
- * processes fills, funding, and ledger updates in deterministic UTC order.
+ * Builds a unified chronological timeline of events (with position-flip fills
+ * split into separate close + open legs) so every exporter processes fills,
+ * funding, and ledger updates in deterministic UTC order.
  */
 function buildChronologicalEvents(history) {
   const events = [];
-  for (const f of history.fills || []) {
-    events.push({ kind: "fill", time: f.time, tie: Number(f.tid || 0), data: f });
+  for (const rawFill of history.fills || []) {
+    const legs = expandFlipFill(rawFill);
+    legs.forEach((leg, legIdx) => {
+      events.push({
+        kind: "fill",
+        time: leg.time,
+        tie: Number(leg.tid || 0) * 10 + legIdx,
+        data: leg
+      });
+    });
   }
   for (const fn of history.funding || []) {
     events.push({ kind: "funding", time: fn.time, tie: 0, data: fn });
@@ -355,7 +485,6 @@ function buildChronologicalEvents(history) {
  * 1. Koinly Universal CSV
  * Spec: https://support.koinly.io/en/articles/9489976-how-to-create-a-custom-csv-file-with-your-data
  * Date: YYYY-MM-DD HH:mm:ss (UTC)
- * Headers: Date,Sent Amount,Sent Currency,Received Amount,Received Currency,Fee Amount,Fee Currency,Net Worth Amount,Net Worth Currency,Label,Description,TxHash
  */
 export const KOINLY_HEADERS = Object.freeze([
   "Date",
@@ -386,43 +515,53 @@ export function buildKoinlyRows(history) {
       const sz = Math.abs(toNum(f.sz));
       const closedPnl = toNum(f.closedPnl);
       const fee = toNum(f.fee);
-      const feeToken = String(f.feeToken || "USDC").trim().toUpperCase();
+      const feeTokenMapped = mapExternalTaxTicker(f.feeToken || "USDC");
+      const feeToken = feeTokenMapped.ticker;
       const txHash = cleanTxHash(f.hash);
       const dir = String(f.dir || "");
+      const splitSuffix = f._splitNote ? ` [${f._splitNote}]` : "";
 
       if (isSpotFill(f)) {
         const pair = resolveSpotCoin(f.coin, spotCoinMap);
+        const baseMapped = mapExternalTaxTicker(pair.base);
+        const quoteMapped = mapExternalTaxTicker(pair.quote);
+        const wrapNote = baseMapped.wasWrapped
+          ? ` [Hyperunit ${baseMapped.originalToken} mapped 1:1 to ${baseMapped.ticker}]`
+          : "";
         const notional = px * sz;
         const feeAmt = fee > 0 ? fmtOptNum(fee) : "";
         const feeCur = fee > 0 ? feeToken : "";
+        const netWorthAmt = quoteMapped.ticker === "USDC" && notional > 0 ? fmtOptNum(notional, 6) : "";
+        const netWorthCur = netWorthAmt ? "USD" : "";
+
         if (dir === "Buy") {
           rows.push([
             date,
             fmtNum(notional),
-            pair.quote,
+            quoteMapped.ticker,
             fmtNum(sz),
-            pair.base,
+            baseMapped.ticker,
             feeAmt,
             feeCur,
+            netWorthAmt,
+            netWorthCur,
             "",
-            "",
-            "",
-            `Hyperliquid Spot Buy ${pair.base}/${pair.quote} @ ${px}`,
+            `Hyperliquid Spot Buy ${baseMapped.ticker}/${quoteMapped.ticker} @ ${px}${wrapNote}`,
             txHash
           ]);
         } else {
           rows.push([
             date,
             fmtNum(sz),
-            pair.base,
+            baseMapped.ticker,
             fmtNum(notional),
-            pair.quote,
+            quoteMapped.ticker,
             feeAmt,
             feeCur,
+            netWorthAmt,
+            netWorthCur,
             "",
-            "",
-            "",
-            `Hyperliquid Spot Sell ${pair.base}/${pair.quote} @ ${px}`,
+            `Hyperliquid Spot Sell ${baseMapped.ticker}/${quoteMapped.ticker} @ ${px}${wrapNote}`,
             txHash
           ]);
         }
@@ -438,7 +577,7 @@ export function buildKoinlyRows(history) {
             "",
             "",
             "fee refund",
-            `Hyperliquid Spot Maker Rebate ${pair.base}/${pair.quote}`,
+            `Hyperliquid Spot Maker Rebate ${baseMapped.ticker}/${quoteMapped.ticker}`,
             txHash
           ]);
         }
@@ -458,7 +597,7 @@ export function buildKoinlyRows(history) {
           "",
           "",
           "realized gain",
-          `Hyperliquid Perp ${dir} ${f.coin} sz=${sz} px=${px}`,
+          `Hyperliquid Perp ${dir} ${f.coin} sz=${sz} px=${px}${splitSuffix}`,
           txHash
         ]);
       } else if (closedPnl < 0) {
@@ -473,11 +612,10 @@ export function buildKoinlyRows(history) {
           "",
           "",
           "realized gain",
-          `Hyperliquid Perp ${dir} ${f.coin} sz=${sz} px=${px}`,
+          `Hyperliquid Perp ${dir} ${f.coin} sz=${sz} px=${px}${splitSuffix}`,
           txHash
         ]);
       } else if (fee > 0) {
-        // Opening fill or zero-PnL fill with trading fee paid -> record in Fee column
         rows.push([
           date,
           "0",
@@ -489,11 +627,10 @@ export function buildKoinlyRows(history) {
           "",
           "",
           "cost",
-          `Hyperliquid Perp Fee (${dir} ${f.coin} sz=${sz} px=${px})`,
+          `Hyperliquid Perp Fee (${dir} ${f.coin} sz=${sz} px=${px})${splitSuffix}`,
           txHash
         ]);
       } else if (fee < 0) {
-        // Zero-PnL fill with maker rebate -> positive receive row
         rows.push([
           date,
           "",
@@ -505,11 +642,10 @@ export function buildKoinlyRows(history) {
           "",
           "",
           "fee refund",
-          `Hyperliquid Perp Maker Rebate (${dir} ${f.coin} sz=${sz} px=${px})`,
+          `Hyperliquid Perp Maker Rebate (${dir} ${f.coin} sz=${sz} px=${px})${splitSuffix}`,
           txHash
         ]);
       } else {
-        // Zero-PnL, zero-fee fill: preserve row parity with zero-value marker
         rows.push([
           date,
           "0",
@@ -521,13 +657,12 @@ export function buildKoinlyRows(history) {
           "",
           "",
           "",
-          `Hyperliquid Perp ${dir} ${f.coin} sz=${sz} px=${px} (zero fee)`,
+          `Hyperliquid Perp ${dir} ${f.coin} sz=${sz} px=${px} (zero fee)${splitSuffix}`,
           txHash
         ]);
       }
 
       if (closedPnl !== 0 && fee < 0) {
-        // Maker rebate alongside non-zero PnL -> separate positive receive row; Koinly rejects negative Fee Amount
         rows.push([
           date,
           "",
@@ -539,7 +674,7 @@ export function buildKoinlyRows(history) {
           "",
           "",
           "fee refund",
-          `Hyperliquid Perp Maker Rebate (${dir} ${f.coin} sz=${sz} px=${px})`,
+          `Hyperliquid Perp Maker Rebate (${dir} ${f.coin} sz=${sz} px=${px})${splitSuffix}`,
           txHash
         ]);
       }
@@ -586,8 +721,16 @@ export function buildKoinlyRows(history) {
 
     if (ev.kind === "ledger") {
       const lg = normalizeLedgerEvent(ev.data, history.address);
+      const tokenMapped = mapExternalTaxTicker(lg.token);
+      const feeCurMapped = mapExternalTaxTicker(lg.feeCurrency);
       const feeAmt = lg.fee > 0 ? fmtOptNum(lg.fee) : "";
-      const feeCur = lg.fee > 0 ? lg.feeCurrency : "";
+      const feeCur = lg.fee > 0 ? feeCurMapped.ticker : "";
+      const netWorthAmt = lg.usdWorth !== null && lg.usdWorth > 0 ? fmtOptNum(lg.usdWorth, 6) : "";
+      const netWorthCur = netWorthAmt ? "USD" : "";
+      const wrapNote = tokenMapped.wasWrapped
+        ? ` [Hyperunit ${tokenMapped.originalToken} mapped 1:1 to ${tokenMapped.ticker}]`
+        : "";
+      const desc = `${lg.description}${wrapNote}`;
 
       if (lg.direction === "receive") {
         rows.push([
@@ -595,44 +738,43 @@ export function buildKoinlyRows(history) {
           "",
           "",
           fmtNum(lg.amount),
-          lg.token,
+          tokenMapped.ticker,
           feeAmt,
           feeCur,
-          "",
-          "",
+          netWorthAmt,
+          netWorthCur,
           lg.koinlyLabel,
-          lg.description,
+          desc,
           lg.txHash
         ]);
       } else if (lg.direction === "send") {
         rows.push([
           date,
           fmtNum(lg.amount),
-          lg.token,
+          tokenMapped.ticker,
           "",
           "",
           feeAmt,
           feeCur,
-          "",
-          "",
+          netWorthAmt,
+          netWorthCur,
           lg.koinlyLabel,
-          lg.description,
+          desc,
           lg.txHash
         ]);
       } else {
-        // Internal Perp <-> Spot transfer within same wallet: 0 net balance change, preserves row + fee
         rows.push([
           date,
           fmtNum(lg.amount),
-          lg.token,
+          tokenMapped.ticker,
           fmtNum(lg.amount),
-          lg.token,
+          tokenMapped.ticker,
           feeAmt,
           feeCur,
-          "",
-          "",
+          netWorthAmt,
+          netWorthCur,
           lg.koinlyLabel,
-          lg.description,
+          desc,
           lg.txHash
         ]);
       }
@@ -643,17 +785,11 @@ export function buildKoinlyRows(history) {
 }
 
 /**
- * 2. Awaken Tax Perpetuals CSV
+ * 2A. Awaken Tax Perpetuals CSV (Import via "General Perpetuals" in Awaken)
  * Spec: https://help.awaken.tax/en/articles/10453931-formatting-perpetuals-futures-csvs
  * Date: MM/DD/YYYY HH:MM:SS (UTC)
- * Headers: Date,Asset,Amount,Fee,P&L,Payment Token,Notes,Transaction Hash,Tag
- * Accepted Perpetuals Tags: open_position, close_position, funding_payment
- *
- * Note: Awaken's Perpetuals CSV spec has no native transfer/deposit/withdrawal tag
- * (those belong to Awaken's Standard CSV). To avoid silently dropping ledger events or
- * their fees, ledger rows are emitted with Fee in the Fee column, P&L = 0 (or realized
- * liquidation/reward amount), descriptive Notes, and Tag = funding_payment (accepted by
- * Awaken's Perpetuals importer). Documented in README.md.
+ * Contains perpetual fills (open_position, close_position), funding (funding_payment),
+ * and liquidations (close_position). Transfers and spot fills go in 2B (Awaken Standard CSV).
  */
 export const AWAKEN_HEADERS = Object.freeze([
   "Date",
@@ -668,7 +804,6 @@ export const AWAKEN_HEADERS = Object.freeze([
 ]);
 
 export function buildAwakenRows(history) {
-  const spotCoinMap = history.spotCoinMap || new Map();
   const events = buildChronologicalEvents(history);
   const rows = [];
 
@@ -677,43 +812,26 @@ export function buildAwakenRows(history) {
 
     if (ev.kind === "fill") {
       const f = ev.data;
+      if (isSpotFill(f)) continue; // Spot fills belong to awaken_standard CSV
+
       const px = toNum(f.px);
       const sz = Math.abs(toNum(f.sz));
       const closedPnl = toNum(f.closedPnl);
       const fee = toNum(f.fee);
-      const feeToken = String(f.feeToken || "USDC").trim().toUpperCase();
+      const feeToken = mapExternalTaxTicker(f.feeToken || "USDC").ticker;
       const dir = String(f.dir || "");
       const txHash = cleanTxHash(f.hash);
+      const splitSuffix = f._splitNote ? ` [${f._splitNote}]` : "";
 
-      // Awaken expects non-negative Fee; if maker rebate (fee < 0), fold rebate into P&L and note it
       const feePaid = fee > 0 ? fee : 0;
       const rebate = fee < 0 ? Math.abs(fee) : 0;
       const effectivePnl = closedPnl + rebate;
 
-      if (isSpotFill(f)) {
-        const pair = resolveSpotCoin(f.coin, spotCoinMap);
-        const notes = rebate > 0
-          ? `Spot ${dir} ${pair.base}/${pair.quote} @ ${px} (includes maker rebate +${fmtNum(rebate)} ${feeToken})`
-          : `Spot ${dir} ${pair.base}/${pair.quote} @ ${px}`;
-        rows.push([
-          date,
-          pair.base,
-          fmtNum(sz),
-          fmtNum(feePaid),
-          fmtNum(effectivePnl),
-          feePaid > 0 ? feeToken : pair.quote,
-          notes,
-          txHash,
-          dir === "Buy" ? "open_position" : "close_position"
-        ]);
-        continue;
-      }
-
       const isOpen = isOpenDirection(dir) && Math.abs(closedPnl) < 1e-12;
       const tag = isOpen ? "open_position" : "close_position";
       const notes = rebate > 0
-        ? `${dir} @ ${px} (includes maker rebate +${fmtNum(rebate)} ${feeToken})`
-        : `${dir} @ ${px}`;
+        ? `${dir} @ ${px} (includes maker rebate +${fmtNum(rebate)} ${feeToken})${splitSuffix}`
+        : `${dir} @ ${px}${splitSuffix}`;
 
       rows.push([
         date,
@@ -748,7 +866,7 @@ export function buildAwakenRows(history) {
 
     if (ev.kind === "ledger") {
       const lg = normalizeLedgerEvent(ev.data, history.address);
-      const tag = lg.type === "liquidation" ? "close_position" : "funding_payment";
+      if (lg.type !== "liquidation") continue; // Non-liquidation ledger events go to awaken_standard CSV
       rows.push([
         date,
         lg.token,
@@ -758,8 +876,162 @@ export function buildAwakenRows(history) {
         lg.fee > 0 ? lg.feeCurrency : "USDC",
         lg.description,
         lg.txHash,
-        tag
+        "close_position"
       ]);
+    }
+  }
+
+  return rows;
+}
+
+/**
+ * 2B. Awaken Tax Standard CSV (Import via "Hyperliquid" / General Exchange CSV in Awaken)
+ * Spec: https://help.awaken.tax/en/articles/10422149-how-to-format-your-csv-for-awaken-tax
+ * Date: MM/DD/YYYY HH:MM:SS (UTC)
+ * Contains spot fills and all non-liquidation ledger events (deposits, withdrawals,
+ * spotTransfers, sends, internal/subAccount/accountClass transfers, staking, vaults,
+ * spotGenesis, rewardsClaim) with fees in Fee Amount / Fee Currency.
+ */
+export const AWAKEN_STANDARD_HEADERS = Object.freeze([
+  "Date",
+  "Received Quantity",
+  "Received Currency",
+  "Sent Quantity",
+  "Sent Currency",
+  "Fee Amount",
+  "Fee Currency",
+  "Transaction Hash",
+  "Notes",
+  "Tag"
+]);
+
+export function buildAwakenStandardRows(history) {
+  const spotCoinMap = history.spotCoinMap || new Map();
+  const events = buildChronologicalEvents(history);
+  const rows = [];
+
+  for (const ev of events) {
+    const date = formatDateMdyHmsUtc(ev.time);
+
+    if (ev.kind === "fill") {
+      const f = ev.data;
+      if (!isSpotFill(f)) continue;
+
+      const px = toNum(f.px);
+      const sz = Math.abs(toNum(f.sz));
+      const fee = toNum(f.fee);
+      const feeToken = mapExternalTaxTicker(f.feeToken || "USDC").ticker;
+      const pair = resolveSpotCoin(f.coin, spotCoinMap);
+      const baseMapped = mapExternalTaxTicker(pair.base);
+      const quoteMapped = mapExternalTaxTicker(pair.quote);
+      const wrapNote = baseMapped.wasWrapped
+        ? ` [Hyperunit ${baseMapped.originalToken} mapped 1:1 to ${baseMapped.ticker}]`
+        : "";
+      const notional = px * sz;
+      const feeAmt = fee > 0 ? fmtOptNum(fee) : "";
+      const feeCur = fee > 0 ? feeToken : "";
+      const txHash = cleanTxHash(f.hash);
+
+      if (String(f.dir || "") === "Buy") {
+        rows.push([
+          date,
+          fmtNum(sz),
+          baseMapped.ticker,
+          fmtNum(notional),
+          quoteMapped.ticker,
+          feeAmt,
+          feeCur,
+          txHash,
+          `Hyperliquid Spot Buy ${baseMapped.ticker}/${quoteMapped.ticker} @ ${px}${wrapNote}`,
+          ""
+        ]);
+      } else {
+        rows.push([
+          date,
+          fmtNum(notional),
+          quoteMapped.ticker,
+          fmtNum(sz),
+          baseMapped.ticker,
+          feeAmt,
+          feeCur,
+          txHash,
+          `Hyperliquid Spot Sell ${baseMapped.ticker}/${quoteMapped.ticker} @ ${px}${wrapNote}`,
+          ""
+        ]);
+      }
+      if (fee < 0) {
+        rows.push([
+          date,
+          fmtNum(Math.abs(fee)),
+          feeToken,
+          "",
+          "",
+          "",
+          "",
+          txHash,
+          `Hyperliquid Spot Maker Rebate ${baseMapped.ticker}/${quoteMapped.ticker}`,
+          "claim_rewards"
+        ]);
+      }
+      continue;
+    }
+
+    if (ev.kind === "ledger") {
+      const lg = normalizeLedgerEvent(ev.data, history.address);
+      if (lg.type === "liquidation") continue; // Handled in Awaken Perpetuals CSV
+
+      const tokenMapped = mapExternalTaxTicker(lg.token);
+      const feeCurMapped = mapExternalTaxTicker(lg.feeCurrency);
+      const feeAmt = lg.fee > 0 ? fmtOptNum(lg.fee) : "";
+      const feeCur = lg.fee > 0 ? feeCurMapped.ticker : "";
+      const wrapNote = tokenMapped.wasWrapped
+        ? ` [Hyperunit ${tokenMapped.originalToken} mapped 1:1 to ${tokenMapped.ticker}]`
+        : "";
+      const usdNote = lg.usdWorth !== null && lg.usdWorth > 0 && tokenMapped.ticker !== "USDC"
+        ? ` (Hyperliquid USD value: $${fmtNum(lg.usdWorth, 2)})`
+        : "";
+      const notes = `${lg.description}${wrapNote}${usdNote}`;
+
+      if (lg.direction === "receive") {
+        rows.push([
+          date,
+          fmtNum(lg.amount),
+          tokenMapped.ticker,
+          "",
+          "",
+          feeAmt,
+          feeCur,
+          lg.txHash,
+          notes,
+          lg.awakenStandardTag
+        ]);
+      } else if (lg.direction === "send") {
+        rows.push([
+          date,
+          "",
+          "",
+          fmtNum(lg.amount),
+          tokenMapped.ticker,
+          feeAmt,
+          feeCur,
+          lg.txHash,
+          notes,
+          lg.awakenStandardTag
+        ]);
+      } else {
+        rows.push([
+          date,
+          fmtNum(lg.amount),
+          tokenMapped.ticker,
+          fmtNum(lg.amount),
+          tokenMapped.ticker,
+          feeAmt,
+          feeCur,
+          lg.txHash,
+          notes,
+          lg.awakenStandardTag
+        ]);
+      }
     }
   }
 
@@ -797,18 +1069,20 @@ export function buildCoinTrackerRows(history) {
       const sz = Math.abs(toNum(f.sz));
       const closedPnl = toNum(f.closedPnl);
       const fee = toNum(f.fee);
-      const feeToken = String(f.feeToken || "USDC").trim().toUpperCase();
+      const feeToken = mapExternalTaxTicker(f.feeToken || "USDC").ticker;
       const dir = String(f.dir || "");
 
       if (isSpotFill(f)) {
         const pair = resolveSpotCoin(f.coin, spotCoinMap);
+        const baseMapped = mapExternalTaxTicker(pair.base);
+        const quoteMapped = mapExternalTaxTicker(pair.quote);
         const notional = px * sz;
         const feeAmt = fee > 0 ? fmtOptNum(fee) : "";
         const feeCur = fee > 0 ? feeToken : "";
         if (dir === "Buy") {
-          rows.push([date, fmtNum(sz), pair.base, fmtNum(notional), pair.quote, feeAmt, feeCur, ""]);
+          rows.push([date, fmtNum(sz), baseMapped.ticker, fmtNum(notional), quoteMapped.ticker, feeAmt, feeCur, ""]);
         } else {
-          rows.push([date, fmtNum(notional), pair.quote, fmtNum(sz), pair.base, feeAmt, feeCur, ""]);
+          rows.push([date, fmtNum(notional), quoteMapped.ticker, fmtNum(sz), baseMapped.ticker, feeAmt, feeCur, ""]);
         }
         if (fee < 0) {
           rows.push([date, fmtNum(Math.abs(fee)), feeToken, "", "", "", "", "interest"]);
@@ -865,20 +1139,22 @@ export function buildCoinTrackerRows(history) {
 
     if (ev.kind === "ledger") {
       const lg = normalizeLedgerEvent(ev.data, history.address);
+      const tokenMapped = mapExternalTaxTicker(lg.token);
+      const feeCurMapped = mapExternalTaxTicker(lg.feeCurrency);
       const feeAmt = lg.fee > 0 ? fmtOptNum(lg.fee) : "";
-      const feeCur = lg.fee > 0 ? lg.feeCurrency : "";
+      const feeCur = lg.fee > 0 ? feeCurMapped.ticker : "";
 
       if (lg.direction === "receive") {
-        rows.push([date, fmtNum(lg.amount), lg.token, "", "", feeAmt, feeCur, lg.cointrackerTag]);
+        rows.push([date, fmtNum(lg.amount), tokenMapped.ticker, "", "", feeAmt, feeCur, lg.cointrackerTag]);
       } else if (lg.direction === "send") {
-        rows.push([date, "", "", fmtNum(lg.amount), lg.token, feeAmt, feeCur, lg.cointrackerTag]);
+        rows.push([date, "", "", fmtNum(lg.amount), tokenMapped.ticker, feeAmt, feeCur, lg.cointrackerTag]);
       } else {
         rows.push([
           date,
           fmtNum(lg.amount),
-          lg.token,
+          tokenMapped.ticker,
           fmtNum(lg.amount),
-          lg.token,
+          tokenMapped.ticker,
           feeAmt,
           feeCur,
           lg.cointrackerTag
@@ -933,9 +1209,15 @@ export function buildGenericRows(history) {
       const feeToken = String(f.feeToken || "USDC").trim().toUpperCase();
       const spot = isSpotFill(f);
       const coinLabel = spot ? resolveSpotCoin(f.coin, spotCoinMap).base : String(f.coin || "");
+      const mapped = spot ? mapExternalTaxTicker(coinLabel) : { wasWrapped: false, ticker: coinLabel };
       const netUsdc = spot
         ? (f.dir === "Buy" ? -notional : notional) - (feeToken === "USDC" ? fee : 0)
         : closedPnl - (feeToken === "USDC" ? fee : 0);
+
+      const noteParts = [];
+      if (fee < 0) noteParts.push("maker_rebate");
+      if (f._splitNote) noteParts.push(f._splitNote);
+      if (mapped.wasWrapped) noteParts.push(`mapped_tax_ticker=${mapped.ticker}`);
 
       rows.push([
         ts,
@@ -956,7 +1238,7 @@ export function buildGenericRows(history) {
         cleanTxHash(f.hash),
         f.tid !== undefined && f.tid !== null ? String(f.tid) : "",
         f.oid !== undefined && f.oid !== null ? String(f.oid) : "",
-        fee < 0 ? "maker_rebate" : ""
+        noteParts.join("; ")
       ]);
       continue;
     }
@@ -990,11 +1272,15 @@ export function buildGenericRows(history) {
 
     if (ev.kind === "ledger") {
       const lg = normalizeLedgerEvent(ev.data, history.address);
+      const mapped = mapExternalTaxTicker(lg.token);
       const feeUsdcImpact = lg.feeCurrency === "USDC" ? lg.fee : 0;
       const netUsdcDelta =
         lg.direction === "internal"
           ? -feeUsdcImpact
           : lg.usdcValue - feeUsdcImpact;
+      const noteText = mapped.wasWrapped
+        ? `${lg.description}; mapped_tax_ticker=${mapped.ticker}`
+        : lg.description;
 
       rows.push([
         ts,
@@ -1015,7 +1301,7 @@ export function buildGenericRows(history) {
         lg.txHash,
         "",
         "",
-        lg.description
+        noteText
       ]);
     }
   }
@@ -1033,6 +1319,15 @@ export function buildExportForFormat(history, format) {
     const rows = buildAwakenRows(history);
     return { format: "awaken", headers: [...AWAKEN_HEADERS], rows, csv: rowsToCsv(AWAKEN_HEADERS, rows) };
   }
+  if (clean === "awaken_standard") {
+    const rows = buildAwakenStandardRows(history);
+    return {
+      format: "awaken_standard",
+      headers: [...AWAKEN_STANDARD_HEADERS],
+      rows,
+      csv: rowsToCsv(AWAKEN_STANDARD_HEADERS, rows)
+    };
+  }
   if (clean === "cointracker") {
     const rows = buildCoinTrackerRows(history);
     return { format: "cointracker", headers: [...COINTRACKER_HEADERS], rows, csv: rowsToCsv(COINTRACKER_HEADERS, rows) };
@@ -1041,7 +1336,9 @@ export function buildExportForFormat(history, format) {
     const rows = buildGenericRows(history);
     return { format: "generic", headers: [...GENERIC_HEADERS], rows, csv: rowsToCsv(GENERIC_HEADERS, rows) };
   }
-  throw new Error(`Unsupported export format '${format}'. Expected koinly, awaken, cointracker, or generic.`);
+  throw new Error(
+    `Unsupported export format '${format}'. Expected koinly, awaken, awaken_standard, cointracker, or generic.`
+  );
 }
 
 export function buildPreviewExports(history, previewLimit = 25) {

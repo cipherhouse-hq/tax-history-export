@@ -42,8 +42,8 @@
         </p>
         <div class="hero-pills">
           <span class="pill"><strong>Venue (v1):</strong> Hyperliquid</span>
-          <span class="pill"><strong>Formats:</strong> Koinly · Awaken Perps · CoinTracker · Generic</span>
-          <span class="pill"><strong>Full Export:</strong> 5 USDC on Base (all 4 files)</span>
+          <span class="pill"><strong>Formats:</strong> Koinly · Awaken (Perps + Transfers) · CoinTracker · Generic</span>
+          <span class="pill"><strong>Full Export:</strong> 5 USDC on Base (all 5 files)</span>
           <span class="pill"><strong>1099-DA Diff:</strong> Free · 100% local in browser</span>
         </div>
       </div>
@@ -113,6 +113,7 @@
               <div class="tab-group" id="format-tabs" role="tablist">
                 <button type="button" class="tab-btn active" data-format="koinly">Koinly Universal</button>
                 <button type="button" class="tab-btn" data-format="awaken">Awaken Perpetuals</button>
+                <button type="button" class="tab-btn" data-format="awaken_standard">Awaken Transfers</button>
                 <button type="button" class="tab-btn" data-format="cointracker">CoinTracker</button>
                 <button type="button" class="tab-btn" data-format="generic">Generic CSV</button>
               </div>
@@ -123,6 +124,8 @@
                 </button>
               </div>
             </div>
+
+            <div id="format-import-hint" class="banner banner-info" style="margin-top:12px;margin-bottom:0;"></div>
 
             <div class="table-scroll">
               <table class="data-table" id="preview-table">
@@ -135,9 +138,9 @@
             <div class="pay-box" id="pay-box">
               <div class="pay-header">
                 <div>
-                  <h3 style="margin:0 0 4px;font-size:17px;">Unlock Full Export (All 4 Formats)</h3>
+                  <h3 style="margin:0 0 4px;font-size:17px;">Unlock Full Export (All 5 CSV Files)</h3>
                   <p style="margin:0;font-size:13.5px;color:var(--ink-muted);">
-                    One-time payment unlocks complete Koinly, Awaken Perpetuals, CoinTracker, and Generic CSV files for this address and tax year. Buyer pays Base network gas.
+                    One-time payment unlocks complete Koinly, Awaken Perpetuals, Awaken Transfers (Standard), CoinTracker, and Generic CSV files for this address and tax year. Buyer pays Base network gas.
                   </p>
                 </div>
                 <div class="pay-price">5.00 USDC</div>
@@ -296,8 +299,8 @@
             <ul>
               <li>Paginates Hyperliquid <code>userFillsByTime</code>, full-history <code>userFunding</code>, and <code>userNonFundingLedgerUpdates</code>.</li>
               <li>Audits your earliest fill against your earliest funding/ledger timestamp to expose missing history.</li>
-              <li>Formats UTC CSVs matching published specs for Koinly Universal, Awaken Perpetuals, CoinTracker, and Generic audit sheets.</li>
-              <li>Handles maker rebates (negative fees) cleanly without emitting invalid negative fee cells.</li>
+              <li>Formats UTC CSVs matching published specs for Koinly Universal, Awaken (<strong>General Perpetuals</strong> + <strong>Standard Transfers</strong> CSV pair), CoinTracker, and Generic audit sheets.</li>
+              <li>Maps Hyperliquid Hyperunit 1:1 wrapped tokens (<code>UBTC</code> → <code>BTC</code>, <code>UETH</code> → <code>ETH</code>, <code>USOL</code> → <code>SOL</code>, etc.) for accurate tax-app pricing, splits position-flip fills into Close + Open legs, and handles maker rebates cleanly.</li>
             </ul>
           </div>
 

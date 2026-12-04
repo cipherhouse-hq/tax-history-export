@@ -1,0 +1,3 @@
+Date,Received Quantity,Received Currency,Sent Quantity,Sent Currency,Fee Amount,Fee Currency,Transaction Hash,Notes,Tag
+11/19/2026 03:01:08,0.00996956,BTC,,,1,USDC,0x0dea01910206e32d0f6304491b86f802022000769d0a01ffb1b2ace3c10abd17,Hyperliquid spotTransfer (in UBTC) [Hyperunit UBTC mapped 1:1 to BTC] (Hyperliquid USD value: $623.61),
+11/19/2026 03:17:01,2.59999098,BTC,,,,,0x7db133db06f5cc0e7f2a04491bbb4d0201de00c0a1f8eae02179df2dc5f9a5f9,Hyperliquid spotTransfer (in UBTC) [Hyperunit UBTC mapped 1:1 to BTC] (Hyperliquid USD value: $162431.84),

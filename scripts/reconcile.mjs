@@ -75,7 +75,7 @@ function verifyCsvReconciliation(history) {
         rows: built.rows.length,
         feeSum: Math.round(feeSum * 1e6) / 1e6
       };
-    } else if (fmt === "koinly" || fmt === "cointracker") {
+    } else if (fmt === "koinly" || fmt === "cointracker" || fmt === "awaken_standard") {
       let feeSum = 0;
       for (const r of built.rows) {
         feeSum += Number(r[5] || 0);
@@ -154,9 +154,14 @@ async function run() {
   if (sampleHistory) {
     for (const fmt of EXPORT_FORMATS) {
       const built = buildExportForFormat(sampleHistory, fmt);
-      const outPath = path.join(samplesDir, `hyperliquid-${fmt}-sample.csv`);
+      const fileSlug = fmt === "awaken_standard" ? "awaken-standard" : fmt;
+      const outPath = path.join(samplesDir, `hyperliquid-${fileSlug}-sample.csv`);
       fs.writeFileSync(outPath, built.csv, "utf8");
-      sampleFiles.push({ format: fmt, path: `docs/samples/hyperliquid-${fmt}-sample.csv`, rows: built.rows.length });
+      sampleFiles.push({
+        format: fmt,
+        path: `docs/samples/hyperliquid-${fileSlug}-sample.csv`,
+        rows: built.rows.length
+      });
     }
   }
 
@@ -190,7 +195,7 @@ async function run() {
     "",
     "## CSV Internal Consistency Checks",
     "",
-    "| Address | Generic Rows | Koinly Rows | Awaken Rows | CoinTracker Rows | Generic Pos Fees | Fee Parity Drift (K/A/CT) | Generic PnL Drift |",
+    "| Address | Generic Rows | Koinly Rows | Awaken (Perps + Std) | CoinTracker Rows | Generic Pos Fees | Fee Parity Drift (K/A/CT) | Generic PnL Drift |",
     "|---|---:|---:|---:|---:|---:|---:|---:|"
   );
 
@@ -199,14 +204,16 @@ async function run() {
     const g = r.csvChecks.generic;
     const k = r.csvChecks.koinly;
     const a = r.csvChecks.awaken;
+    const as = r.csvChecks.awaken_standard;
     const ct = r.csvChecks.cointracker;
+    const awakenTotalFees = Math.round((a.feeSum + as.feeSum) * 1e6) / 1e6;
     const maxFeeDrift = Math.max(
       Math.abs(k.feeSum - g.posFeeAll),
-      Math.abs(a.feeSum - g.posFeeAll),
+      Math.abs(awakenTotalFees - g.posFeeAll),
       Math.abs(ct.feeSum - g.posFeeAll)
     );
     lines.push(
-      `| ${shortAddr} | ${g.rows.toLocaleString("en-US")} | ${k.rows.toLocaleString("en-US")} | ${a.rows.toLocaleString("en-US")} | ${ct.rows.toLocaleString("en-US")} | $${g.posFeeAll.toFixed(4)} | $${maxFeeDrift.toFixed(6)} | $${g.pnlDelta.toFixed(6)} |`
+      `| ${shortAddr} | ${g.rows.toLocaleString("en-US")} | ${k.rows.toLocaleString("en-US")} | ${a.rows.toLocaleString("en-US")} + ${as.rows.toLocaleString("en-US")} = ${(a.rows + as.rows).toLocaleString("en-US")} | ${ct.rows.toLocaleString("en-US")} | $${g.posFeeAll.toFixed(4)} | $${maxFeeDrift.toFixed(6)} | $${g.pnlDelta.toFixed(6)} |`
     );
   }
 
@@ -239,11 +246,12 @@ async function run() {
     genericPnlDrift: r.csvChecks.generic.pnlDelta,
     genericRows: r.csvChecks.generic.rows,
     koinlyRows: r.csvChecks.koinly.rows,
-    awakenRows: r.csvChecks.awaken.rows,
+    awakenPerpsRows: r.csvChecks.awaken.rows,
+    awakenStdRows: r.csvChecks.awaken_standard.rows,
     cointrackerRows: r.csvChecks.cointracker.rows,
     genericPosFees: r.csvChecks.generic.posFeeAll,
     koinlyFees: r.csvChecks.koinly.feeSum,
-    awakenFees: r.csvChecks.awaken.feeSum,
+    awakenCombinedFees: Math.round((r.csvChecks.awaken.feeSum + r.csvChecks.awaken_standard.feeSum) * 1e6) / 1e6,
     cointrackerFees: r.csvChecks.cointracker.feeSum
   })), null, 2));
 }
