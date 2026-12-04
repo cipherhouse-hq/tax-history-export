@@ -16,6 +16,9 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
@@ -28,14 +31,117 @@
         <a href="/terms.html">Terms</a>
       </nav>
     </div>
+    <div class="gap-rule" aria-hidden="true">
+      <svg viewBox="0 0 1440 4" preserveAspectRatio="none" width="100%" height="4">
+        <defs>
+          <pattern id="rule-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="8" stroke="#8B9099" stroke-width="2.5" />
+          </pattern>
+        </defs>
+        <rect x="0" y="0" width="556" height="4" fill="#ECEEF2" />
+        <rect x="0" y="0" width="556" height="4" fill="url(#rule-hatch)" />
+        <rect x="556" y="0" width="884" height="4" fill="#1C4ED8" />
+      </svg>
+    </div>
   </header>
 
   <main class="wrap page-main">
-    <section class="tool-head">
-      <h1>Hyperliquid tax export</h1>
-      <p class="lead">
-        Get every Hyperliquid fill, funding payment and transfer into Koinly, Awaken or CoinTracker, and see exactly which dates Hyperliquid no longer returns.
-      </p>
+    <section class="hero-gap" aria-label="Hyperliquid tax year timeline">
+      <h1>Your Hyperliquid fills stop where the API cuts off.</h1>
+
+      <figure class="timeline-figure">
+        <figcaption class="timeline-meta">
+          <span class="timeline-subject">Daily fills returned for <span class="mono">0xff4c…463c</span> in 2026</span>
+          <span class="timeline-stats tabular">11,449 fills · 944 funding · 428 ledger · 843 missing days</span>
+        </figcaption>
+
+        <div class="timeline-svg-wrap">
+          <svg
+            class="timeline-svg"
+            viewBox="0 0 1032 236"
+            role="img"
+            aria-label="Tax year 2026 daily fills chart for wallet 0xff4c463c showing missing fills from 2024-01-30 to 2026-05-22 as a hatched block and 11,449 returned fills from May 22 to July 24."
+          >
+            <defs>
+              <pattern id="gap-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <line x1="0" y1="0" x2="0" y2="8" stroke="#9BA1AA" stroke-width="1.4" />
+              </pattern>
+            </defs>
+
+            <!-- Horizontal gridlines (sqrt scale: plot y=18..194, height=176, max=5404) -->
+            <!-- y(0)=194, y(100)=170.1, y(1000)=118.3, y(5000)=24.7 -->
+            <line x1="48" y1="24.7" x2="1024" y2="24.7" stroke="#E8EAEE" stroke-width="1" />
+            <line x1="48" y1="118.3" x2="1024" y2="118.3" stroke="#E8EAEE" stroke-width="1" />
+            <line x1="48" y1="170.1" x2="1024" y2="170.1" stroke="#E8EAEE" stroke-width="1" />
+            <line x1="48" y1="194" x2="1024" y2="194" stroke="#BFC4CE" stroke-width="1" />
+
+            <!-- Y-axis labels -->
+            <text x="40" y="28.7" text-anchor="end" class="svg-axis">5,000</text>
+            <text x="40" y="122.3" text-anchor="end" class="svg-axis">1,000</text>
+            <text x="40" y="174.1" text-anchor="end" class="svg-axis">100</text>
+            <text x="40" y="198" text-anchor="end" class="svg-axis">0</text>
+
+            <!-- Hatched missing range: Jan 1 (day 0, x=48) to May 21 (day 141, x=425.0) -->
+            <rect x="48" y="18" width="377" height="176" fill="#F4F5F7" />
+            <rect x="48" y="18" width="377" height="176" fill="url(#gap-hatch)" />
+            <line x1="425" y1="14" x2="425" y2="194" stroke="#5A5E66" stroke-width="1.2" stroke-dasharray="4 3" />
+
+            <!-- Missing range callout inside hatched block -->
+            <rect x="64" y="72" width="345" height="50" fill="#FDFCFA" fill-opacity="0.95" stroke="#D4D8DF" stroke-width="1" />
+            <text x="76" y="93" class="svg-gap-title">Hyperliquid no longer returns 2024-01-30 to 2026-05-22</text>
+            <text x="76" y="111" class="svg-gap-sub">141 days pruned in 2026 (843 days total) · funding &amp; ledger intact</text>
+
+            <!-- Returned daily fill bars (x = 48 + dayIndex * (976/365), width = 2.6px) -->
+            <!-- May 22 (day 141): 4,782 -> y=28.4, h=165.6 -->
+            <rect x="425.0" y="28.4" width="2.8" height="165.6" fill="#1C4ED8" />
+            <!-- May 23 (day 142): 5,404 -> y=18.0, h=176.0 -->
+            <rect x="428.0" y="18.0" width="2.8" height="176.0" fill="#1C4ED8" />
+            <!-- May 24 (day 143): 1,216 -> y=110.5, h=83.5 -->
+            <rect x="431.0" y="110.5" width="2.8" height="83.5" fill="#1C4ED8" />
+            <!-- May 28 (day 147): 9 -> y=186.8, h=7.2 -->
+            <rect x="441.1" y="186.8" width="2.8" height="7.2" fill="#1C4ED8" />
+            <!-- May 29 (day 148): 10 -> y=186.4, h=7.6 -->
+            <rect x="443.8" y="186.4" width="2.8" height="7.6" fill="#1C4ED8" />
+            <!-- Jun 2 (day 152): 7 -> y=187.7, h=6.3 -->
+            <rect x="454.5" y="187.7" width="2.8" height="6.3" fill="#1C4ED8" />
+            <!-- Jun 3 (day 153): 1 -> y=190.0, h=4.0 -->
+            <rect x="457.1" y="190.0" width="2.8" height="4.0" fill="#1C4ED8" />
+            <!-- Jun 9 (day 159): 8 -> y=187.2, h=6.8 -->
+            <rect x="473.2" y="187.2" width="2.8" height="6.8" fill="#1C4ED8" />
+            <!-- Jun 24 (day 174): 11 -> y=186.1, h=7.9 -->
+            <rect x="513.3" y="186.1" width="2.8" height="7.9" fill="#1C4ED8" />
+            <!-- Jul 24 (day 204): 1 -> y=190.0, h=4.0 -->
+            <rect x="593.5" y="190.0" width="2.8" height="4.0" fill="#1C4ED8" />
+
+            <!-- Direct editorial annotations -->
+            <line x1="431" y1="22" x2="462" y2="22" stroke="#1C4ED8" stroke-width="1" />
+            <text x="468" y="26" class="svg-annot-strong">May 22–24: 11,402 fills (API cutoff at 07:14 UTC)</text>
+
+            <line x1="515" y1="184" x2="515" y2="152" stroke="#5A5E66" stroke-width="1" />
+            <text x="522" y="156" class="svg-annot">May 28–Jul 24: 47 fills across 7 active days</text>
+
+            <text x="1024" y="184" text-anchor="end" class="svg-scale-note">Square-root y-axis</text>
+
+            <!-- Month ticks -->
+            <g class="svg-axis">
+              <text x="48" y="214">Jan</text>
+              <text x="131" y="214">Feb</text>
+              <text x="206" y="214">Mar</text>
+              <text x="289" y="214">Apr</text>
+              <text x="369" y="214">May</text>
+              <text x="452" y="214">Jun</text>
+              <text x="532" y="214">Jul</text>
+              <text x="615" y="214">Aug</text>
+              <text x="698" y="214">Sep</text>
+              <text x="778" y="214">Oct</text>
+              <text x="861" y="214">Nov</text>
+              <text x="941" y="214">Dec</text>
+            </g>
+          </svg>
+        </div>
+      </figure>
+
+      <p class="gap-statement">We fetch everything still available and mark the gap in every file.</p>
 
       <form id="preview-form" class="export-form" novalidate>
         <div class="field field-addr">
@@ -45,7 +151,7 @@
             name="address"
             class="input mono"
             type="text"
-            placeholder="0x6f19ef62facdfde5a96be1fafe82a8a5ba6fa71b"
+            placeholder="0xff4cd3826ecee12acd4329aada4a2d3419fc463c"
             autocomplete="off"
             spellcheck="false"
             required
@@ -68,27 +174,55 @@
       </form>
 
       <div class="examples-line">
-        <span class="examples-label">Public wallets:</span>
+        <span class="examples-label">Sample wallets:</span>
+        <span class="example-item">
+          <button type="button" class="text-btn mono" data-example-addr="0xff4cd3826ecee12acd4329aada4a2d3419fc463c" data-example-year="2026">
+            0xff4c…463c
+          </button>
+          <span class="muted">(truncated, 843d gap)</span>
+        </span>
+        <span class="muted example-sep" aria-hidden="true">·</span>
         <span class="example-item">
           <button type="button" class="text-btn mono" data-example-addr="0x6f19ef62facdfde5a96be1fafe82a8a5ba6fa71b" data-example-year="all">
             0x6f19…a71b
           </button>
           <span class="muted">(complete)</span>
         </span>
-        <span class="muted example-sep" aria-hidden="true">·</span>
-        <span class="example-item">
-          <button type="button" class="text-btn mono" data-example-addr="0xff4cd3826ecee12acd4329aada4a2d3419fc463c" data-example-year="2026">
-            0xff4c…463c
-          </button>
-          <span class="muted">(truncated)</span>
-        </span>
       </div>
 
       <p id="preview-error" class="status-line status-error hidden"></p>
     </section>
 
-    <!-- EMPTY STATE: REAL SAMPLE TABLE FROM PUBLIC WALLET -->
-    <section id="empty-sample" class="sample-block" aria-label="Sample Koinly Universal export">
+    <!-- ONE SCROLL DOWN: REAL ROW COUNTS & SAMPLE ROWS FOR 0xff4c...463c -->
+    <section id="empty-sample" class="sample-block" aria-label="Sample export files and rows for 0xff4c463c">
+      <div class="section-head">
+        <h2>Five ready-to-import files for 0xff4c…463c (2026)</h2>
+        <span class="muted tabular">Real counts fetched from Hyperliquid public API</span>
+      </div>
+
+      <dl class="format-strip" aria-label="Row counts by export format">
+        <div class="format-item">
+          <dt>Koinly Universal</dt>
+          <dd class="tabular">21,892 rows</dd>
+        </div>
+        <div class="format-item">
+          <dt>Awaken Perpetuals</dt>
+          <dd class="tabular">13,617 rows</dd>
+        </div>
+        <div class="format-item">
+          <dt>Awaken Transfers</dt>
+          <dd class="tabular">456 rows</dd>
+        </div>
+        <div class="format-item">
+          <dt>CoinTracker</dt>
+          <dd class="tabular">21,892 rows</dd>
+        </div>
+        <div class="format-item">
+          <dt>Generic CSV</dt>
+          <dd class="tabular">14,073 rows</dd>
+        </div>
+      </dl>
+
       <div class="table-scroll sample-table-scroll">
         <table class="data-table sample-table">
           <thead>
@@ -97,44 +231,56 @@
               <th class="col-mobile-only">Amount</th>
               <th class="col-desktop-only">Sent</th>
               <th class="col-desktop-only">Received</th>
-              <th class="col-desktop-only">Fee</th>
               <th>Label</th>
               <th class="col-desktop-only">Description</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>2026-11-19 <span class="time-part">00:00:00</span></td>
-              <td class="col-mobile-only">7.024899 USDC</td>
-              <td class="col-desktop-only">7.024899 USDC</td>
-              <td class="col-desktop-only"></td>
-              <td class="col-desktop-only"></td>
-              <td>cost</td>
-              <td class="col-desktop-only">Hyperliquid Funding BTC rate=0.0000026691</td>
+              <td class="tabular">2026-01-01 <span class="time-part">00:00:00</span></td>
+              <td class="col-mobile-only tabular">+0.311739 USDC</td>
+              <td class="col-desktop-only tabular"></td>
+              <td class="col-desktop-only tabular">0.311739 USDC</td>
+              <td>income</td>
+              <td class="col-desktop-only">Hyperliquid Funding BTC rate=0.0000125</td>
             </tr>
             <tr>
-              <td>2026-11-19 <span class="time-part">03:01:08</span></td>
-              <td class="col-mobile-only">0.00996956 BTC</td>
-              <td class="col-desktop-only"></td>
-              <td class="col-desktop-only">0.00996956 BTC</td>
-              <td class="col-desktop-only">1 USDC</td>
-              <td>transfer</td>
-              <td class="col-desktop-only">Hyperliquid spotTransfer (in UBTC) [Hyperunit UBTC mapped 1:1 to BTC]</td>
+              <td class="tabular">2026-01-01 <span class="time-part">00:00:00</span></td>
+              <td class="col-mobile-only tabular">+0.241972 USDC</td>
+              <td class="col-desktop-only tabular"></td>
+              <td class="col-desktop-only tabular">0.241972 USDC</td>
+              <td>income</td>
+              <td class="col-desktop-only">Hyperliquid Funding ETH rate=0.0000125</td>
             </tr>
             <tr>
-              <td>2026-11-19 <span class="time-part">03:31:29</span></td>
-              <td class="col-mobile-only">1.532615 USDC</td>
-              <td class="col-desktop-only">0 USDC</td>
-              <td class="col-desktop-only"></td>
-              <td class="col-desktop-only">1.532615 USDC</td>
+              <td class="tabular">2026-01-01 <span class="time-part">00:00:00</span></td>
+              <td class="col-mobile-only tabular">-0.570044 USDC</td>
+              <td class="col-desktop-only tabular">0.570044 USDC</td>
+              <td class="col-desktop-only tabular"></td>
               <td>cost</td>
-              <td class="col-desktop-only">Hyperliquid Perp Fee (Open Short BTC sz=0.0541 px=62954)</td>
+              <td class="col-desktop-only">Hyperliquid Funding SOL rate=0.0000134013</td>
+            </tr>
+            <tr>
+              <td class="tabular">2026-01-02 <span class="time-part">00:00:00</span></td>
+              <td class="col-mobile-only tabular">+0.089031 USDC</td>
+              <td class="col-desktop-only tabular"></td>
+              <td class="col-desktop-only tabular">0.089031 USDC</td>
+              <td>income</td>
+              <td class="col-desktop-only">Hyperliquid Funding BTC rate=0.0000061149</td>
+            </tr>
+            <tr>
+              <td class="tabular">2026-01-02 <span class="time-part">00:00:00</span></td>
+              <td class="col-mobile-only tabular">-0.539867 USDC</td>
+              <td class="col-desktop-only tabular">0.539867 USDC</td>
+              <td class="col-desktop-only tabular"></td>
+              <td>cost</td>
+              <td class="col-desktop-only">Hyperliquid Funding ETH rate=0.0000149312</td>
             </tr>
           </tbody>
         </table>
       </div>
       <p class="table-caption">
-        Real Koinly Universal export rows from public wallet <span class="mono">0x6f19ef62facdfde5a96be1fafe82a8a5ba6fa71b</span> (253 rows total).
+        First 5 rows of Koinly Universal for <span class="mono">0xff4cd3826ecee12acd4329aada4a2d3419fc463c</span> (21,892 rows total). Funding and ledger rows remain intact during the pruned-fill window.
       </p>
     </section>
 
@@ -253,7 +399,7 @@
       <ul class="plain-list">
         <li>Tested imports: Koinly, Awaken, CoinTracker (Dec 2026).</li>
         <li>Formats: Koinly Universal, Awaken (General Perpetuals plus Standard Transfers), CoinTracker, and Generic CSV. Maps Hyperunit 1:1 wrapped tokens (UBTC to BTC, UETH to ETH, USOL to SOL), splits position-flip fills into Close and Open legs, and handles maker rebates.</li>
-        <li>Limits: Hyperliquid's public API drops fills older than ~10k–20k recent fills; this tool flags the missing date range and does not recover pruned fills (which require Hyperliquid's requester-pays S3 archive). Other venues (Base DEX, Aster, dYdX v4, Lighter, GMX v2) are not included in v1.</li>
+        <li>Limits: Hyperliquid's public API drops fills older than ~10k–20k recent fills; this tool flags the missing date range and does not recover pruned fills (which require Hyperliquid's requester-pays S3 archive).</li>
         <li>We do not calculate tax liability, choose accounting methods (FIFO/HIFO), or infer unknown external cost basis.</li>
       </ul>
     </section>
