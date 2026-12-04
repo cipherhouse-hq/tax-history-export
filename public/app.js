@@ -345,6 +345,13 @@ const SAMPLE_TAXAPP_CSV = `Description of Property,Date Acquired,Date Sold,Proce
 10000 USDC,02/01/2026,03/01/2026,10000.00,10000.00
 100 HYPE,01/05/2026,06/01/2026,2500.00,1800.00`;
 
+const DIFF_FLAG_LABELS = {
+  box9_noncovered_zero_basis: "Basis missing on 1099-DA",
+  orphan_1099da_disposal: "Sale on 1099-DA missing from tax-app CSV",
+  fee_spread_proceeds_delta: "Proceeds mismatch",
+  stablecoin_aggregate_gap: "Stablecoin aggregate mismatch"
+};
+
 function renderDiffReport(report) {
   state.diffReport = report;
   const t = report.totals;
@@ -374,7 +381,8 @@ function renderDiffReport(report) {
     flagsEl.innerHTML = report.flags
       .map((f) => {
         const cls = f.severity === "high" ? "flag-high" : f.severity === "warning" ? "flag-warning" : "flag-info";
-        return `<li class="${cls}"><strong>${escapeHtml(f.severity)} · ${escapeHtml(f.code)}:</strong> ${escapeHtml(f.message)}</li>`;
+        const label = DIFF_FLAG_LABELS[f.code] || f.code.replace(/_/g, " ");
+        return `<li><span class="flag-label ${cls}">${escapeHtml(label)}</span> <span class="muted">${escapeHtml(f.code)}</span> — ${escapeHtml(f.message)}</li>`;
       })
       .join("");
   }
@@ -446,6 +454,23 @@ if (previewForm) {
       `cipherhouse-preview-${shortAddr}-${state.previewData.year}-${state.activeFormat}.csv`,
       p.previewCsv
     );
+  });
+
+  document.querySelectorAll("[data-copy-target]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const targetId = btn.getAttribute("data-copy-target");
+      const val = $(targetId)?.textContent?.trim();
+      if (!val) return;
+      try {
+        await navigator.clipboard.writeText(val);
+        btn.textContent = "Copied";
+        setTimeout(() => {
+          btn.textContent = "Copy";
+        }, 1500);
+      } catch {
+        // Clipboard unavailable
+      }
+    });
   });
 
   $("open-pay-step-btn").addEventListener("click", () => {

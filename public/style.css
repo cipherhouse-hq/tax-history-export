@@ -211,6 +211,13 @@ a:hover {
   color: var(--ink-muted);
 }
 
+.example-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
 .text-btn {
   background: none;
   border: none;
@@ -292,6 +299,10 @@ table.data-table th {
 
 table.data-table tr:last-child td {
   border-bottom: none;
+}
+
+.col-mobile-only {
+  display: none;
 }
 
 .table-caption {
@@ -429,9 +440,6 @@ table.data-table tr:last-child td {
 
 .pay-panel {
   margin-top: 20px;
-  padding: 20px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
 }
 
 .pay-steps {
@@ -478,16 +486,30 @@ table.data-table tr:last-child td {
   word-break: break-all;
 }
 
+.kv-copy-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.copy-btn {
+  flex-shrink: 0;
+}
+
 .pay-methods {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 
 .pay-method {
   padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+}
+
+.pay-method + .pay-method {
+  border-left: 1px solid var(--border);
 }
 
 .method-title {
@@ -596,6 +618,11 @@ table.data-table tr:last-child td {
 
 .flag-list li {
   margin-bottom: 8px;
+  color: var(--ink);
+}
+
+.flag-label {
+  font-weight: 600;
 }
 
 .flag-high {
@@ -740,6 +767,39 @@ table.data-table tr:last-child td {
     grid-column: 1 / -1;
   }
 
+  .examples-line {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .example-sep {
+    display: none;
+  }
+
+  .col-desktop-only {
+    display: none;
+  }
+
+  .col-mobile-only {
+    display: table-cell;
+  }
+
+  .sample-table-scroll {
+    overflow-x: visible;
+  }
+
+  table.sample-table th,
+  table.sample-table td {
+    white-space: normal;
+    padding: 8px 10px;
+  }
+
+  .time-part {
+    display: block;
+    color: var(--ink-muted);
+  }
+
   .sample-block,
   .results-block {
     margin-top: 14px;
@@ -757,6 +817,11 @@ table.data-table tr:last-child td {
     grid-template-columns: 1fr;
   }
 
+  .pay-method + .pay-method {
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
+
   .metric-box {
     border-right: none;
     border-bottom: 1px solid var(--border);
@@ -768,9 +833,5 @@ table.data-table tr:last-child td {
 
   .inline-row {
     flex-direction: column;
-  }
-
-  .pay-panel {
-    padding: 16px;
   }
 }

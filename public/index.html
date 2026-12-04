@@ -68,16 +68,20 @@
       </form>
 
       <div class="examples-line">
-        <span>Public wallets:</span>
-        <button type="button" class="text-btn mono" data-example-addr="0x6f19ef62facdfde5a96be1fafe82a8a5ba6fa71b" data-example-year="all">
-          0x6f19…a71b
-        </button>
-        <span class="muted">(complete)</span>
-        <span class="muted">·</span>
-        <button type="button" class="text-btn mono" data-example-addr="0xff4cd3826ecee12acd4329aada4a2d3419fc463c" data-example-year="2026">
-          0xff4c…463c
-        </button>
-        <span class="muted">(truncated)</span>
+        <span class="examples-label">Public wallets:</span>
+        <span class="example-item">
+          <button type="button" class="text-btn mono" data-example-addr="0x6f19ef62facdfde5a96be1fafe82a8a5ba6fa71b" data-example-year="all">
+            0x6f19…a71b
+          </button>
+          <span class="muted">(complete)</span>
+        </span>
+        <span class="muted example-sep" aria-hidden="true">·</span>
+        <span class="example-item">
+          <button type="button" class="text-btn mono" data-example-addr="0xff4cd3826ecee12acd4329aada4a2d3419fc463c" data-example-year="2026">
+            0xff4c…463c
+          </button>
+          <span class="muted">(truncated)</span>
+        </span>
       </div>
 
       <p id="preview-error" class="status-line status-error hidden"></p>
@@ -85,42 +89,46 @@
 
     <!-- EMPTY STATE: REAL SAMPLE TABLE FROM PUBLIC WALLET -->
     <section id="empty-sample" class="sample-block" aria-label="Sample Koinly Universal export">
-      <div class="table-scroll">
-        <table class="data-table">
+      <div class="table-scroll sample-table-scroll">
+        <table class="data-table sample-table">
           <thead>
             <tr>
               <th>Date (UTC)</th>
-              <th>Sent</th>
-              <th>Received</th>
-              <th>Fee</th>
+              <th class="col-mobile-only">Amount</th>
+              <th class="col-desktop-only">Sent</th>
+              <th class="col-desktop-only">Received</th>
+              <th class="col-desktop-only">Fee</th>
               <th>Label</th>
-              <th>Description</th>
+              <th class="col-desktop-only">Description</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>2026-11-19 00:00:00</td>
-              <td>7.024899 USDC</td>
-              <td></td>
-              <td></td>
+              <td>2026-11-19 <span class="time-part">00:00:00</span></td>
+              <td class="col-mobile-only">7.024899 USDC</td>
+              <td class="col-desktop-only">7.024899 USDC</td>
+              <td class="col-desktop-only"></td>
+              <td class="col-desktop-only"></td>
               <td>cost</td>
-              <td>Hyperliquid Funding BTC rate=0.0000026691</td>
+              <td class="col-desktop-only">Hyperliquid Funding BTC rate=0.0000026691</td>
             </tr>
             <tr>
-              <td>2026-11-19 03:01:08</td>
-              <td></td>
-              <td>0.00996956 BTC</td>
-              <td>1 USDC</td>
-              <td></td>
-              <td>Hyperliquid spotTransfer (in UBTC) [Hyperunit UBTC mapped 1:1 to BTC]</td>
+              <td>2026-11-19 <span class="time-part">03:01:08</span></td>
+              <td class="col-mobile-only">0.00996956 BTC</td>
+              <td class="col-desktop-only"></td>
+              <td class="col-desktop-only">0.00996956 BTC</td>
+              <td class="col-desktop-only">1 USDC</td>
+              <td>transfer</td>
+              <td class="col-desktop-only">Hyperliquid spotTransfer (in UBTC) [Hyperunit UBTC mapped 1:1 to BTC]</td>
             </tr>
             <tr>
-              <td>2026-11-19 03:31:29</td>
-              <td>0 USDC</td>
-              <td></td>
-              <td>1.532615 USDC</td>
+              <td>2026-11-19 <span class="time-part">03:31:29</span></td>
+              <td class="col-mobile-only">1.532615 USDC</td>
+              <td class="col-desktop-only">0 USDC</td>
+              <td class="col-desktop-only"></td>
+              <td class="col-desktop-only">1.532615 USDC</td>
               <td>cost</td>
-              <td>Hyperliquid Perp Fee (Open Short BTC sz=0.0541 px=62954)</td>
+              <td class="col-desktop-only">Hyperliquid Perp Fee (Open Short BTC sz=0.0541 px=62954)</td>
             </tr>
           </tbody>
         </table>
@@ -188,11 +196,17 @@
                 </div>
                 <div class="kv-row">
                   <dt>Recipient</dt>
-                  <dd id="pay-to-addr" class="mono"></dd>
+                  <dd class="kv-copy-wrap">
+                    <span id="pay-to-addr" class="mono"></span>
+                    <button type="button" class="text-btn copy-btn" data-copy-target="pay-to-addr">Copy</button>
+                  </dd>
                 </div>
                 <div class="kv-row">
                   <dt>USDC contract</dt>
-                  <dd id="pay-asset-addr" class="mono"></dd>
+                  <dd class="kv-copy-wrap">
+                    <span id="pay-asset-addr" class="mono"></span>
+                    <button type="button" class="text-btn copy-btn" data-copy-target="pay-asset-addr">Copy</button>
+                  </dd>
                 </div>
               </dl>
             </li>
