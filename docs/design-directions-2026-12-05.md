@@ -36,12 +36,12 @@ Computed live from Hyperliquid public API via `src/hyperliquid.mjs` and `src/exp
 
 - **Personality brief (Designer's Brief):** For Hyperliquid traders at tax time who suspect their history is incomplete; it must feel like a forensic audit by someone who checked every row—exact and a little nerdy, with the gap as the evidence—and must NOT look like our USDC statement (paper document, oxblood, serif), x402 classifier B (dark dense explorer), the old tax preview, or a generic SaaS landing.
 - **Trader-world references:** Hyperliquid Info/Portfolio fill ledger, HypurrScan wallet timeline & tx inspection, and precision trading terminal audit tables (not Stripe, Linear, or Koinly).
-- **Preview URL:** https://preview-dir-a.cipherhouse-tax-history.pages.dev (latest deployment `https://761d3d18.cipherhouse-tax-history.pages.dev`, branch `preview-dir-a`; production `main` untouched).
-- **Typeface decision:** Dropped `Newsreader` serif so Direction A does not resemble the USDC statement (paper + serif) side by side; set wordmark, `h1`, `h2`, payment headings, and `/diff` upload headings in `IBM Plex Sans` (`400` weight on all headings) paired with `IBM Plex Mono` for `0x` addresses and hashes.
+- **Preview URL:** https://preview-dir-a.cipherhouse-tax-history.pages.dev (latest deployment `https://172292fc.cipherhouse-tax-history.pages.dev`, branch `preview-dir-a`; production `main` untouched).
+- **Typeface decision:** Restored `Newsreader` (weight `400` on `h1`, `h2`, `.pay-title`, `.sub-heading`, `.prose h1/h2`; `500` on `.brand`) per designer verdict and owner approval—distinct from `Source Serif 4` (USDC) and `Noto Serif KR` (SR1)—while keeping body and tables in `IBM Plex Sans` and addresses/hashes in `IBM Plex Mono`.
 - **Color derivation (G5):** Warm ledger paper `#FDFCFA`, deep audit ink `#18191B`, muted slate `#555961`, hatch `#9BA1AA` over `#F4F5F7`, and single cobalt-blueprint accent `#1C4ED8` (hue 224°) for returned fill bars and primary action; zero Tailwind palette defaults.
 - **Rendered measurements (Playwright, bot UA `CipherHouse-Audit-Bot/1.0`):**
-  - `1440×900` (`/`): `hScroll=false`, `sizeN=5` (`44/20/16/14/12px`), `h1=44px/400` IBM Plex Sans (`-1.1px`), `h1Ratio=2.75×`, `monoPct=2.2%`, `foldBoxes=0`, `pills=0`, `shadows=0`, `gradients=0`, `lowContrast=0`, `foldSvgs=2`, `foldPrimaryBtns=1`, `notTaxAdviceCount=1`.
-  - `390×844` (`/`): `hScroll=false`, `sizeN=5` (`36/20/16/14/12px`), `h1=36px/400` IBM Plex Sans (`-0.9px`), `h1Ratio=2.57×`, `monoPct=2.7%`, `foldBoxes=0`, `pills=0`, `lowContrast=0`, `foldSvgs=2`, `foldPrimaryBtns=1`, phone SVG `scale=1.0`, `minLabelPx=12px` (`>=11px`), 3 month ticks (`Jan`, `May`, `Dec`), single-line gap finding under chart (`height=18px`, `findingTruncated=false`), 3-column sample table (`Date (UTC)`, `Amount`, `Label`).
+  - `1440×900` (`/`): `hScroll=false`, `sizeN=5` (`44/20/16/14/12px`), `h1=44px/400` Newsreader (`-1.1px`), `h1Ratio=2.75×`, `monoPct=2.2%`, `foldBoxes=0`, `pills=0`, `shadows=0`, `gradients=0`, `lowContrast=0`, `foldSvgs=2`, `foldPrimaryBtns=1`, `notTaxAdviceCount=1`.
+  - `390×844` (`/`): `hScroll=false`, `sizeN=5` (`36/20/16/14/12px`), `h1=36px/400` Newsreader (`-0.9px`), `h1Ratio=2.57×`, `monoPct=2.7%`, `foldBoxes=0`, `pills=0`, `lowContrast=0`, `foldSvgs=2`, `foldPrimaryBtns=1`, phone SVG `scale=1.0`, `minLabelPx=12px` (`>=11px`), 3 month ticks (`Jan`, `May`, `Dec`), single-line gap finding under chart (`height=18px`, `findingTruncated=false`), 3-column sample table (`Date (UTC)`, `Amount`, `Label`).
   - `1440×900` & `390×844` (live preview for `0xff4c…463c` + pay step open): `hScroll=false`, `sizeN=6`, all headings weight `400`, `notTaxAdviceCount=2` (once next to pay, once in footer), Base Mainnet `eip155:8453`, 2 Copy buttons, Awaken referral + disclosure verified on Awaken tab.
   - `1440×900` & `390×844` (`/diff` with sample pair): `hScroll=false`, `sizeN=6`, all headings weight `400`, plain flag labels (`Basis missing on 1099-DA`, `Proceeds mismatch`, `Stablecoin aggregate mismatch`, `Sale on 1099-DA missing from tax-app CSV`).
 - **Live bot-UA & test verification:**
@@ -59,10 +59,10 @@ Computed live from Hyperliquid public API via `src/hyperliquid.mjs` and `src/exp
 | G3 | No 2–6px left accent stripe on cards | PASS | PASS | `leftStripes=0` |
 | G4 | No accordion crutch (`<details>`) | PASS | PASS | `detailsCount=0` |
 | G5 | Non-framework color derivation | PASS | PASS | Warm ledger paper `#FDFCFA` + custom `#1C4ED8` cobalt (0 Tailwind hexes) |
-| G6 | Loaded, deliberate fonts | PASS | PASS | `IBM Plex Sans` (400/500/600) + `IBM Plex Mono` (400/500) verified loaded; unused serif removed |
+| G6 | Loaded, deliberate fonts | PASS | PASS | `Newsreader` (400/500), `IBM Plex Sans` (400/500/600), `IBM Plex Mono` (400/500) verified loaded in `document.fonts` |
 | G7 | No filler badges/pills | PASS | PASS | `pills=0` |
 | G8 | Render integrity & contrast | PASS | PASS | `hScroll=false`, `lowContrastCount=0`, 390px SVG labels `12px`, single-line gap finding (`18px`, unclipped) |
-| G9 | Cross-product distinctness | PASS | PASS | vs USDC statement (224° cobalt vs ~0° oxblood, IBM Plex Sans vs Source Serif, chart hero vs document, 2px radius) & vs x402 B (light vs dark, 224° vs 171°, IBM Plex Sans vs Space Grotesk, chart hero vs explorer, 2px vs 0px) |
+| G9 | Cross-product distinctness | PASS | PASS | vs USDC statement (224° cobalt vs ~0° oxblood, `Newsreader` vs `Source Serif 4`, chart hero vs paper document, 2px radius) & vs x402 B (light vs dark, 224° vs 171°, `Newsreader` + `IBM Plex Sans` vs `Space Grotesk`, chart hero vs explorer, 2px vs 0px) |
 | G10 | No hollow copy | PASS | PASS | `hollowWords=[]` |
 | G11 | No defensive/vouching copy | PASS | PASS | `selfPraise=[]`, `notTaxAdviceCount=1` initial / `2` with pay section (next to pay + footer only) |
 | T1 | h1 weight ≤ 500 | PASS | PASS | `400` on `h1`, `h2`, payment & upload headings |
@@ -71,7 +71,7 @@ Computed live from Hyperliquid public API via `src/hyperliquid.mjs` and `src/exp
 | T4 | No tracked uppercase eyebrow/brand | PASS | PASS | `upperTracked=0` |
 | T5 | Monospace ≤ 15% of text elements | PASS | PASS | `2.2%` (1440), `2.7%` (390), `0%` (`/diff`) |
 | T6 | Sentence-case headings, no stacking | PASS | PASS | All headings sentence case, no em-dash or `&` stacking |
-| T7 | No italic/colored span in h1 | PASS | PASS | Plain single-tone IBM Plex Sans `h1` |
+| T7 | No italic/colored span in h1 | PASS | PASS | Plain single-tone Newsreader `h1` |
 | T8 | Negative tracking on ≥32px headline | PASS | PASS | `-0.025em` (`-1.1px` / `-0.9px`) |
 | L1 | Real subject visual in first viewport | PASS | PASS | Full-width 2026 daily fills SVG timeline with hatched gap (desktop + phone-specific 390px SVG) |
 | L2 | No numbered section headings | PASS | PASS | `numberedHeads=0` (numbers only on sequential payment steps 1–2) |
