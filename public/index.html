@@ -384,8 +384,8 @@
           </div>
 
           <div id="pay-gas-notes" class="pay-gas-notes">
-            <p class="pay-gas-line">x402 on Base: no ETH needed, you only sign.</p>
-            <p class="pay-gas-line">Plain transfer: you pay a small gas fee in ETH on that chain.</p>
+            <p class="pay-gas-line">Sending by hand: a small gas fee in ETH on Base.</p>
+            <p class="pay-gas-line">Paying from an x402 client: no ETH needed, you only sign (via /api/export for agents and x402 clients).</p>
           </div>
 
           <ol class="pay-steps">
@@ -433,7 +433,7 @@
                   <p class="method-title">Option B: verify transaction hash</p>
                   <p id="pay-option-b-desc" class="method-desc">Paste a confirmed Base transaction hash to unlock all 5 full CSV files immediately.</p>
                   <div class="inline-row">
-                    <input id="tx-hash-input" class="input mono" type="text" placeholder="0x... (64-char Base tx hash)" spellcheck="false" />
+                    <input id="tx-hash-input" class="input mono" type="text" placeholder="0x... Base tx hash" spellcheck="false" />
                     <button type="button" id="verify-tx-btn" class="btn btn-secondary">Verify and unlock</button>
                   </div>
                 </div>

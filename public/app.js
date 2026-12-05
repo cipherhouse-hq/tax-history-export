@@ -546,11 +546,11 @@ function updatePayPanelPricing(pricing) {
   if (gasEl) {
     if (chain === "base") {
       gasEl.innerHTML =
-        `<p class="pay-gas-line">x402 on Base: no ETH needed, you only sign.</p>` +
-        `<p class="pay-gas-line">Plain transfer: you pay a small gas fee in ETH on that chain.</p>`;
+        `<p class="pay-gas-line">Sending by hand: a small gas fee in ETH on Base.</p>` +
+        `<p class="pay-gas-line">Paying from an x402 client: no ETH needed, you only sign (via /api/export for agents and x402 clients).</p>`;
     } else {
       gasEl.innerHTML =
-        `<p class="pay-gas-line">Plain transfer: you pay a small gas fee in ETH on that chain.</p>`;
+        `<p class="pay-gas-line">Sending by hand: a small gas fee in ETH on Arbitrum One.</p>`;
     }
   }
 
@@ -574,7 +574,7 @@ function updatePayPanelPricing(pricing) {
     optBDesc.textContent = `Paste a confirmed ${displayName} transaction hash to unlock all 5 full CSV files immediately.`;
   }
   if (txInput) {
-    txInput.placeholder = `0x... (64-char ${displayName} tx hash)`;
+    txInput.placeholder = chain === "arbitrum" ? "0x... Arbitrum tx hash" : "0x... Base tx hash";
   }
 }
 
