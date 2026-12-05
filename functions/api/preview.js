@@ -6,7 +6,7 @@ import {
 } from "../../src/hyperliquid.mjs";
 import { jsonResponse, optionsResponse } from "../../src/http.mjs";
 import { recordPreviewMetric } from "../../src/metrics.mjs";
-import { FULL_EXPORT_PRICING, getX402Config } from "../../src/x402.mjs";
+import { ARBITRUM_CONFIG, FULL_EXPORT_PRICING, getX402Config } from "../../src/x402.mjs";
 
 /**
  * Free preview endpoint:
@@ -59,6 +59,17 @@ export async function onRequest(context) {
   const previews = buildPreviewExports(history, 25);
   const cfg = getX402Config(env);
 
+  const dailyCounts = new Map();
+  for (const f of history.fills) {
+    if (typeof f?.time === "number" && Number.isFinite(f.time)) {
+      const day = new Date(f.time).toISOString().slice(0, 10);
+      dailyCounts.set(day, (dailyCounts.get(day) || 0) + 1);
+    }
+  }
+  const dailyFills = [...dailyCounts.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([date, count]) => ({ date, count }));
+
   const metricPromise = recordPreviewMetric(env, request).catch(() => {});
   if (typeof context.waitUntil === "function") {
     context.waitUntil(metricPromise);
@@ -76,6 +87,7 @@ export async function onRequest(context) {
       summary: history.summary,
       truncation: history.truncation,
       pagination: history.pagination,
+      dailyFills,
       previews,
       pricing: {
         priceUsdc: FULL_EXPORT_PRICING.priceUsd,
@@ -86,7 +98,29 @@ export async function onRequest(context) {
         asset: cfg.asset,
         payTo: cfg.payTo,
         isTestnet: cfg.isTestnet,
-        basescanBaseUrl: cfg.basescanBaseUrl
+        basescanBaseUrl: cfg.basescanBaseUrl,
+        chains: {
+          base: {
+            chain: "base",
+            chainLabel: cfg.chainLabel,
+            network: cfg.network,
+            chainId: cfg.chainId,
+            asset: cfg.asset,
+            payTo: cfg.payTo,
+            explorerBaseUrl: cfg.explorerBaseUrl || cfg.basescanBaseUrl,
+            supportsX402: true
+          },
+          arbitrum: {
+            chain: "arbitrum",
+            chainLabel: ARBITRUM_CONFIG.chainLabel,
+            network: ARBITRUM_CONFIG.network,
+            chainId: ARBITRUM_CONFIG.chainId,
+            asset: ARBITRUM_CONFIG.asset,
+            payTo: ARBITRUM_CONFIG.payTo,
+            explorerBaseUrl: ARBITRUM_CONFIG.explorerBaseUrl,
+            supportsX402: false
+          }
+        }
       }
     },
     200,

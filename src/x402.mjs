@@ -1,5 +1,6 @@
 export const X402_CONFIG = Object.freeze({
   version: 2,
+  chain: "base",
   network: "eip155:8453",
   networkLegacy: "base",
   chainId: 8453,
@@ -16,13 +17,17 @@ export const X402_CONFIG = Object.freeze({
     "https://1rpc.io/base"
   ],
   basescanBaseUrl: "https://basescan.org",
+  explorerBaseUrl: "https://basescan.org",
   chainLabel: "Base Mainnet",
+  blockTimeSeconds: 2,
+  supportsX402: true,
   isTestnet: false,
   maxTimeoutSeconds: 300
 });
 
 export const X402_TESTNET_CONFIG = Object.freeze({
   version: 2,
+  chain: "base",
   network: "eip155:84532",
   networkLegacy: "base-sepolia",
   chainId: 84532,
@@ -38,15 +43,67 @@ export const X402_TESTNET_CONFIG = Object.freeze({
     "https://sepolia.base.org"
   ],
   basescanBaseUrl: "https://sepolia.basescan.org",
+  explorerBaseUrl: "https://sepolia.basescan.org",
   chainLabel: "Base Sepolia",
+  blockTimeSeconds: 2,
+  supportsX402: true,
   isTestnet: true,
   maxTimeoutSeconds: 300
 });
+
+export const ARBITRUM_CONFIG = Object.freeze({
+  chain: "arbitrum",
+  network: "eip155:42161",
+  networkLegacy: "arbitrum",
+  chainId: 42161,
+  asset: "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+  assetName: "USD Coin",
+  assetVersion: "2",
+  assetDecimals: 6,
+  payTo: "0x9bf9be52795B16B15984Cb031bA26A8718a05737",
+  defaultRpcUrl: "https://arb1.arbitrum.io/rpc",
+  rpcCandidates: [
+    "https://arb1.arbitrum.io/rpc",
+    "https://arbitrum-one-rpc.publicnode.com",
+    "https://arbitrum.drpc.org"
+  ],
+  explorerBaseUrl: "https://arbiscan.io",
+  chainLabel: "Arbitrum One",
+  blockTimeSeconds: 0.25,
+  supportsX402: false,
+  isTestnet: false
+});
+
+export const SUPPORTED_PAYMENT_CHAINS = Object.freeze(["base", "arbitrum"]);
 
 export const PLAIN_TRANSFER_WINDOW_SECONDS = 3600; // 60 minutes
 
 export function isTestnetEnv(env = {}) {
   return String(env?.X402_TESTNET || "").trim().toLowerCase() === "true";
+}
+
+export function normalizePaymentChain(rawChain) {
+  const val = String(rawChain ?? "").trim().toLowerCase();
+  if (!val) return "base";
+  if (
+    val === "base" ||
+    val === "base-mainnet" ||
+    val === "base-sepolia" ||
+    val === "eip155:8453" ||
+    val === "eip155:84532"
+  ) {
+    return "base";
+  }
+  if (
+    val === "arbitrum" ||
+    val === "arbitrum-one" ||
+    val === "arb" ||
+    val === "arb1" ||
+    val === "eip155:42161"
+  ) {
+    return "arbitrum";
+  }
+  return null;
 }
 
 export function getX402Config(env = {}) {
@@ -58,6 +115,15 @@ export function getX402Config(env = {}) {
     return X402_TESTNET_CONFIG;
   }
   return X402_CONFIG;
+}
+
+export function getChainPaymentConfig(chain = "base", env = {}) {
+  const normalized = normalizePaymentChain(chain);
+  if (!normalized) return null;
+  if (normalized === "arbitrum") {
+    return ARBITRUM_CONFIG;
+  }
+  return getX402Config(env);
 }
 
 // keccak256("Transfer(address,address,uint256)")
@@ -190,29 +256,90 @@ function topicToAddr(topic) {
   return `0x${topic.slice(26).toLowerCase()}`;
 }
 
-export function extractTxHashFromHeader(rawHeader) {
+export function parsePaymentHeader(rawHeader) {
   const trimmed = String(rawHeader || "").trim();
-  if (/^tx:0x[0-9a-fA-F]{64}$/.test(trimmed)) return trimmed.slice(3).toLowerCase();
-  if (/^0x[0-9a-fA-F]{64}$/.test(trimmed)) return trimmed.toLowerCase();
+  if (!trimmed) return null;
+
+  // <chain>:tx:0x<64> or tx:<chain>:0x<64>
+  const chainTxMatch = trimmed.match(/^([a-zA-Z0-9_-]+):tx:(0x[0-9a-fA-F]{64})$/);
+  if (chainTxMatch) {
+    const chain = normalizePaymentChain(chainTxMatch[1]);
+    if (!chain) {
+      return { kind: "invalid_chain", rawChain: chainTxMatch[1] };
+    }
+    return { kind: "tx", chain, txHash: chainTxMatch[2].toLowerCase() };
+  }
+  const txChainMatch = trimmed.match(/^tx:([a-zA-Z0-9_-]+):(0x[0-9a-fA-F]{64})$/);
+  if (txChainMatch) {
+    const chain = normalizePaymentChain(txChainMatch[1]);
+    if (!chain) {
+      return { kind: "invalid_chain", rawChain: txChainMatch[1] };
+    }
+    return { kind: "tx", chain, txHash: txChainMatch[2].toLowerCase() };
+  }
+
+  // tx:0x<64> or bare 0x<64>
+  if (/^tx:0x[0-9a-fA-F]{64}$/.test(trimmed)) {
+    return { kind: "tx", chain: null, txHash: trimmed.slice(3).toLowerCase() };
+  }
+  if (/^0x[0-9a-fA-F]{64}$/.test(trimmed)) {
+    return { kind: "tx", chain: null, txHash: trimmed.toLowerCase() };
+  }
+
+  // <chain>:payer:0x<40> or payer:<chain>:0x<40>
+  const chainPayerMatch = trimmed.match(/^([a-zA-Z0-9_-]+):payer:(0x[0-9a-fA-F]{40})$/);
+  if (chainPayerMatch) {
+    const chain = normalizePaymentChain(chainPayerMatch[1]);
+    if (!chain) {
+      return { kind: "invalid_chain", rawChain: chainPayerMatch[1] };
+    }
+    return { kind: "payer", chain, payer: chainPayerMatch[2].toLowerCase() };
+  }
+  const payerChainMatch = trimmed.match(/^payer:([a-zA-Z0-9_-]+):(0x[0-9a-fA-F]{40})$/);
+  if (payerChainMatch) {
+    const chain = normalizePaymentChain(payerChainMatch[1]);
+    if (!chain) {
+      return { kind: "invalid_chain", rawChain: payerChainMatch[1] };
+    }
+    return { kind: "payer", chain, payer: payerChainMatch[2].toLowerCase() };
+  }
+
+  // payer:0x<40>
+  if (/^payer:0x[0-9a-fA-F]{40}$/.test(trimmed)) {
+    return { kind: "payer", chain: null, payer: trimmed.slice(6).toLowerCase() };
+  }
+
+  // Base64 JSON with txHash
   try {
     const parsed = fromBase64Json(trimmed);
     if (parsed && typeof parsed.txHash === "string" && /^0x[0-9a-fA-F]{64}$/.test(parsed.txHash)) {
-      return parsed.txHash.toLowerCase();
+      let chain = null;
+      if (parsed.chain !== undefined && parsed.chain !== null && String(parsed.chain).trim() !== "") {
+        chain = normalizePaymentChain(parsed.chain);
+        if (!chain) {
+          return { kind: "invalid_chain", rawChain: String(parsed.chain) };
+        }
+      }
+      return { kind: "tx", chain, txHash: parsed.txHash.toLowerCase() };
     }
   } catch {
     // Not a base64 txHash payload
   }
+
   return null;
+}
+
+export function extractTxHashFromHeader(rawHeader) {
+  const parsed = parsePaymentHeader(rawHeader);
+  return parsed?.kind === "tx" ? parsed.txHash : null;
 }
 
 export function extractPayerFromHeader(rawHeader) {
-  const trimmed = String(rawHeader || "").trim();
-  if (/^payer:0x[0-9a-fA-F]{40}$/.test(trimmed)) return trimmed.slice(6).toLowerCase();
-  return null;
+  const parsed = parsePaymentHeader(rawHeader);
+  return parsed?.kind === "payer" ? parsed.payer : null;
 }
 
-async function callBaseJsonRpc(payload, { fetchFn = fetch, rpcUrl = null, env = {} } = {}) {
-  const cfg = getX402Config(env);
+async function callChainJsonRpc(payload, { fetchFn = fetch, rpcUrl = null, cfg } = {}) {
   const rpcCandidates = [...(rpcUrl ? [rpcUrl] : []), ...cfg.rpcCandidates];
   let lastReason = `${cfg.chainLabel} RPC unavailable`;
 
@@ -239,6 +366,8 @@ async function callBaseJsonRpc(payload, { fetchFn = fetch, rpcUrl = null, env = 
 
 export async function findRecentUsdcTransfer({
   payer,
+  chain = "base",
+  payTo = null,
   requiredAmount = FULL_EXPORT_PRICING.amount,
   windowSeconds = PLAIN_TRANSFER_WINDOW_SECONDS,
   env = {},
@@ -249,12 +378,21 @@ export async function findRecentUsdcTransfer({
   if (!/^0x[0-9a-f]{40}$/.test(cleanPayer)) {
     return { found: false, reason: "Invalid sending wallet address. Expected a 0x address." };
   }
-  const cfg = getX402Config(env);
+  const cfg = getChainPaymentConfig(chain, env);
+  if (!cfg) {
+    return {
+      found: false,
+      reason: `Unsupported payment chain '${chain}'. Expected one of: ${SUPPORTED_PAYMENT_CHAINS.join(", ")}.`
+    };
+  }
+  const targetPayTo = payTo || cfg.payTo;
+  const resolvedRpcUrl =
+    rpcUrl || (cfg.chain === "arbitrum" ? env?.ARBITRUM_RPC_URL || null : env?.BASE_RPC_URL || null);
   const exactAmount = BigInt(requiredAmount);
 
-  const latestRes = await callBaseJsonRpc(
+  const latestRes = await callChainJsonRpc(
     { jsonrpc: "2.0", id: 1, method: "eth_getBlockByNumber", params: ["latest", false] },
-    { fetchFn, rpcUrl, env }
+    { fetchFn, rpcUrl: resolvedRpcUrl, cfg }
   );
   if (!latestRes.ok || !latestRes.result) {
     return { found: false, reason: latestRes.reason || `${cfg.chainLabel} RPC unavailable` };
@@ -262,11 +400,12 @@ export async function findRecentUsdcTransfer({
 
   const latestNumber = parseInt(latestRes.result.number, 16);
   const latestTs = parseInt(latestRes.result.timestamp, 16);
-  const approxBlocks = Math.ceil(windowSeconds / 2) + 30;
+  const blockTime = cfg.blockTimeSeconds || 2;
+  const approxBlocks = Math.ceil(windowSeconds / blockTime) + 60;
   const fromBlock = Math.max(1, latestNumber - approxBlocks);
   const minTs = latestTs - windowSeconds;
 
-  const logsRes = await callBaseJsonRpc(
+  const logsRes = await callChainJsonRpc(
     {
       jsonrpc: "2.0",
       id: 2,
@@ -274,25 +413,29 @@ export async function findRecentUsdcTransfer({
       params: [
         {
           address: cfg.asset,
-          topics: [ERC20_TRANSFER_TOPIC, addrToTopic(cleanPayer), addrToTopic(cfg.payTo)],
+          topics: [ERC20_TRANSFER_TOPIC, addrToTopic(cleanPayer), addrToTopic(targetPayTo)],
           fromBlock: `0x${fromBlock.toString(16)}`,
           toBlock: `0x${latestNumber.toString(16)}`
         }
       ]
     },
-    { fetchFn, rpcUrl, env }
+    { fetchFn, rpcUrl: resolvedRpcUrl, cfg }
   );
 
   if (!logsRes.ok || !Array.isArray(logsRes.result)) {
     return { found: false, reason: logsRes.reason || "Could not query recent USDC transfers" };
   }
 
+  const expectedAsset = normalizeAddr(cfg.asset);
+  const expectedPayTo = normalizeAddr(targetPayTo);
   const logs = [...logsRes.result].reverse();
   for (const log of logs) {
     if (!log || log.removed === true) continue;
+    if (log.address && normalizeAddr(log.address) !== expectedAsset) continue;
     const topics = Array.isArray(log.topics) ? log.topics : [];
     if (topics.length < 3) continue;
-    if (topicToAddr(topics[1]) !== cleanPayer || topicToAddr(topics[2]) !== normalizeAddr(cfg.payTo)) {
+    if (String(topics[0] || "").toLowerCase() !== ERC20_TRANSFER_TOPIC) continue;
+    if (topicToAddr(topics[1]) !== cleanPayer || topicToAddr(topics[2]) !== expectedPayTo) {
       continue;
     }
     let amount = 0n;
@@ -306,13 +449,18 @@ export async function findRecentUsdcTransfer({
     const blockNumber = parseInt(log.blockNumber, 16);
     let tsSec = null;
     if (log.blockTimestamp !== undefined && log.blockTimestamp !== null) {
-      tsSec = typeof log.blockTimestamp === "string"
-        ? parseInt(log.blockTimestamp, 16)
-        : Number(log.blockTimestamp);
-    } else {
-      const blkRes = await callBaseJsonRpc(
+      const parsedTs =
+        typeof log.blockTimestamp === "string"
+          ? parseInt(log.blockTimestamp, 16)
+          : Number(log.blockTimestamp);
+      if (Number.isFinite(parsedTs) && parsedTs > 0) {
+        tsSec = parsedTs;
+      }
+    }
+    if (tsSec === null) {
+      const blkRes = await callChainJsonRpc(
         { jsonrpc: "2.0", id: 3, method: "eth_getBlockByNumber", params: [log.blockNumber, false] },
-        { fetchFn, rpcUrl, env }
+        { fetchFn, rpcUrl: resolvedRpcUrl, cfg }
       );
       if (blkRes.ok && blkRes.result?.timestamp) {
         tsSec = parseInt(blkRes.result.timestamp, 16);
@@ -323,11 +471,14 @@ export async function findRecentUsdcTransfer({
 
     return {
       found: true,
-      mode: "plain-usdc-transfer",
+      mode: cfg.chain === "arbitrum" ? "arbitrum-plain-usdc-transfer" : "plain-usdc-transfer",
+      chain: cfg.chain,
       needsSettle: false,
       txHash: String(log.transactionHash || "").toLowerCase(),
       payer: cleanPayer,
       network: cfg.network,
+      asset: cfg.asset,
+      payTo: targetPayTo,
       amountPaid: amount.toString(),
       blockNumber,
       timestampUtc: Number.isFinite(tsSec) ? new Date(tsSec * 1000).toISOString() : null
@@ -337,24 +488,34 @@ export async function findRecentUsdcTransfer({
   const usdcStr = (Number(exactAmount) / 1e6).toFixed(2);
   return {
     found: false,
-    reason: `No confirmed ${cfg.chainLabel} USDC transfer of exactly ${usdcStr} USDC from ${cleanPayer} to ${cfg.payTo} found in the last ${Math.round(windowSeconds / 60)} minutes.`
+    reason: `No confirmed ${cfg.chainLabel} USDC transfer of exactly ${usdcStr} USDC from ${cleanPayer} to ${targetPayTo} found in the last ${Math.round(windowSeconds / 60)} minutes.`
   };
 }
 
-export async function verifyBaseUsdcTxReceipt(
+export async function verifyChainUsdcTxReceipt(
   txHash,
   requiredAmount = FULL_EXPORT_PRICING.amount,
-  { fetchFn = fetch, rpcUrl = null, env = {} } = {}
+  { chain = "base", exactAmountOnly = false, payTo = null, fetchFn = fetch, rpcUrl = null, env = {} } = {}
 ) {
-  const cfg = getX402Config(env);
-  const rpcRes = await callBaseJsonRpc(
+  const cfg = getChainPaymentConfig(chain, env);
+  if (!cfg) {
+    return {
+      valid: false,
+      reason: `Unsupported payment chain '${chain}'. Expected one of: ${SUPPORTED_PAYMENT_CHAINS.join(", ")}.`
+    };
+  }
+  const targetPayTo = payTo || cfg.payTo;
+  const resolvedRpcUrl =
+    rpcUrl || (cfg.chain === "arbitrum" ? env?.ARBITRUM_RPC_URL || null : env?.BASE_RPC_URL || null);
+
+  const rpcRes = await callChainJsonRpc(
     {
       jsonrpc: "2.0",
       id: 1,
       method: "eth_getTransactionReceipt",
       params: [txHash]
     },
-    { fetchFn, rpcUrl, env }
+    { fetchFn, rpcUrl: resolvedRpcUrl, cfg }
   );
 
   if (!rpcRes.ok) return { valid: false, reason: rpcRes.reason };
@@ -368,8 +529,8 @@ export async function verifyBaseUsdcTxReceipt(
   }
 
   const expectedAsset = normalizeAddr(cfg.asset);
-  const expectedRecipient = normalizeAddr(cfg.payTo);
-  const minAmount = BigInt(requiredAmount);
+  const expectedRecipient = normalizeAddr(targetPayTo);
+  const expectedAmount = BigInt(requiredAmount);
   const logs = Array.isArray(receipt.logs) ? receipt.logs : [];
 
   for (const log of logs) {
@@ -381,28 +542,48 @@ export async function verifyBaseUsdcTxReceipt(
     ) {
       if (topicToAddr(topics[2]) !== expectedRecipient) continue;
       const amount = BigInt(log.data || "0x0");
-      if (amount >= minAmount) {
+      const matches = exactAmountOnly ? amount === expectedAmount : amount >= expectedAmount;
+      if (matches) {
         return {
           valid: true,
-          mode: "base-usdc-tx",
+          mode: cfg.chain === "arbitrum" ? "arbitrum-usdc-tx" : "base-usdc-tx",
+          chain: cfg.chain,
           needsSettle: false,
           txHash,
           network: cfg.network,
+          asset: cfg.asset,
+          payTo: targetPayTo,
           payer: topicToAddr(topics[1]),
           amountPaid: amount.toString()
         };
       }
       return {
         valid: false,
-        reason: `Insufficient ${cfg.chainLabel} USDC transfer: received ${amount.toString()}, required ${minAmount.toString()}`
+        reason: exactAmountOnly
+          ? `Incorrect ${cfg.chainLabel} USDC transfer amount: received ${amount.toString()}, required exactly ${expectedAmount.toString()}`
+          : `Insufficient ${cfg.chainLabel} USDC transfer: received ${amount.toString()}, required ${expectedAmount.toString()}`
       };
     }
   }
 
   return {
     valid: false,
-    reason: `No ${cfg.chainLabel} USDC Transfer to ${cfg.payTo} found in tx ${txHash}`
+    reason: `No ${cfg.chainLabel} USDC Transfer to ${targetPayTo} found in tx ${txHash}`
   };
+}
+
+export async function verifyBaseUsdcTxReceipt(
+  txHash,
+  requiredAmount = FULL_EXPORT_PRICING.amount,
+  { fetchFn = fetch, rpcUrl = null, env = {} } = {}
+) {
+  return verifyChainUsdcTxReceipt(txHash, requiredAmount, {
+    chain: "base",
+    exactAmountOnly: false,
+    fetchFn,
+    rpcUrl,
+    env
+  });
 }
 
 export async function verifyX402Payment(
@@ -422,36 +603,86 @@ export async function verifyX402Payment(
     return { valid: false, reason: "Payment required" };
   }
 
-  const txHash = extractTxHashFromHeader(paymentHeader);
-  if (txHash) {
-    return verifyBaseUsdcTxReceipt(txHash, pricing.amount, {
-      fetchFn,
-      rpcUrl: env.BASE_RPC_URL || null,
-      env
-    });
+  // Optional explicit chain hint via ?chain= or X-PAYMENT-CHAIN header
+  let hintChain = null;
+  try {
+    const reqUrl = new URL(request.url);
+    const rawHint =
+      reqUrl.searchParams.get("chain") ||
+      request.headers.get("X-PAYMENT-CHAIN") ||
+      "";
+    if (rawHint.trim()) {
+      hintChain = normalizePaymentChain(rawHint);
+      if (!hintChain) {
+        return {
+          valid: false,
+          reason: `Unsupported payment chain '${rawHint}'. Expected one of: ${SUPPORTED_PAYMENT_CHAINS.join(", ")}.`
+        };
+      }
+    }
+  } catch {
+    // Ignore malformed URL
   }
 
-  const payer = extractPayerFromHeader(paymentHeader);
-  if (payer) {
+  const parsedHeader = parsePaymentHeader(paymentHeader);
+  if (parsedHeader?.kind === "invalid_chain") {
+    return {
+      valid: false,
+      reason: `Unsupported payment chain '${parsedHeader.rawChain}'. Expected one of: ${SUPPORTED_PAYMENT_CHAINS.join(", ")}.`
+    };
+  }
+
+  if (parsedHeader && (parsedHeader.kind === "tx" || parsedHeader.kind === "payer")) {
+    if (parsedHeader.chain && hintChain && parsedHeader.chain !== hintChain) {
+      return {
+        valid: false,
+        reason: `Payment chain mismatch: header specifies '${parsedHeader.chain}' but request specifies '${hintChain}'.`
+      };
+    }
+    const resolvedChain = parsedHeader.chain || hintChain || "base";
+    const rpcUrl =
+      resolvedChain === "arbitrum" ? env.ARBITRUM_RPC_URL || null : env.BASE_RPC_URL || null;
+
+    if (parsedHeader.kind === "tx") {
+      return verifyChainUsdcTxReceipt(parsedHeader.txHash, pricing.amount, {
+        chain: resolvedChain,
+        exactAmountOnly: resolvedChain === "arbitrum",
+        fetchFn,
+        rpcUrl,
+        env
+      });
+    }
+
     const match = await findRecentUsdcTransfer({
-      payer,
+      payer: parsedHeader.payer,
+      chain: resolvedChain,
       requiredAmount: pricing.amount,
       env,
       fetchFn,
-      rpcUrl: env.BASE_RPC_URL || null
+      rpcUrl
     });
     if (match.found) {
       return {
         valid: true,
         mode: match.mode,
+        chain: match.chain,
         needsSettle: false,
         txHash: match.txHash,
         payer: match.payer,
         network: match.network,
+        asset: match.asset,
+        payTo: match.payTo,
         amountPaid: match.amountPaid
       };
     }
     return { valid: false, reason: match.reason };
+  }
+
+  if (hintChain === "arbitrum") {
+    return {
+      valid: false,
+      reason: "x402 facilitator authorization is only supported on Base. On Arbitrum One, send a plain 5.00 USDC transfer."
+    };
   }
 
   let decoded;
@@ -460,7 +691,7 @@ export async function verifyX402Payment(
   } catch {
     return {
       valid: false,
-      reason: "Malformed payment header: expected x402 base64 JSON, tx:<0xhash>, or payer:<0xaddr>"
+      reason: "Malformed payment header: expected x402 base64 JSON, tx:<0xhash>, arbitrum:tx:<0xhash>, payer:<0xaddr>, or arbitrum:payer:<0xaddr>"
     };
   }
 
@@ -502,9 +733,12 @@ export async function verifyX402Payment(
     return {
       valid: true,
       mode: "x402-facilitator",
+      chain: "base",
       needsSettle: true,
       payer: verifyJson.payer || null,
       network: cfg.network,
+      asset: cfg.asset,
+      payTo: cfg.payTo,
       amountPaid: pricing.amount,
       facilitatorUrl,
       facilitatorBody
@@ -525,9 +759,12 @@ export async function settleX402Payment(verification, fetchFn = fetch) {
     return {
       settled: true,
       mode: verification.mode,
+      chain: verification.chain || "base",
       payer: verification.payer || null,
       txHash: verification.txHash || null,
       network: verification.network || X402_CONFIG.network,
+      asset: verification.asset || X402_CONFIG.asset,
+      payTo: verification.payTo || X402_CONFIG.payTo,
       amountPaid: verification.amountPaid
     };
   }
@@ -550,9 +787,12 @@ export async function settleX402Payment(verification, fetchFn = fetch) {
         return {
           settled: true,
           mode: "x402-facilitator",
+          chain: verification.chain || "base",
           payer: settleJson?.payer || verification.payer || null,
           txHash,
           network: settleJson?.network || verification.network || X402_CONFIG.network,
+          asset: verification.asset || X402_CONFIG.asset,
+          payTo: verification.payTo || X402_CONFIG.payTo,
           amountPaid: verification.amountPaid
         };
       }
@@ -572,9 +812,12 @@ export async function settleX402Payment(verification, fetchFn = fetch) {
     return {
       settled: true,
       mode: "x402-facilitator",
+      chain: verification.chain || "base",
       payer: settleJson?.payer || verification.payer || null,
       txHash,
       network: settleJson?.network || verification.network || X402_CONFIG.network,
+      asset: verification.asset || X402_CONFIG.asset,
+      payTo: verification.payTo || X402_CONFIG.payTo,
       amountPaid: verification.amountPaid
     };
   } catch (err) {

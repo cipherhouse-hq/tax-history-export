@@ -10,6 +10,9 @@ const DEFAULT_STATE = () => ({
   pay_step_view_bot: 0,
   pay_success: 0,
   pay_success_tx_hashes: [],
+  pay_success_txs: [],
+  prefer_arbitrum_usdc: 0,
+  prefer_card_fiat: 0,
   diff_runs_human: 0,
   diff_runs_bot: 0,
   awaken_ref_clicks: 0,
@@ -36,6 +39,8 @@ function ensureDayBucket(state, dateKey) {
       pay_step_view: 0,
       pay_step_view_bot: 0,
       pay_success: 0,
+      prefer_arbitrum_usdc: 0,
+      prefer_card_fiat: 0,
       diff_runs_human: 0,
       diff_runs_bot: 0,
       awaken_ref_clicks: 0
@@ -176,20 +181,84 @@ export async function recordAwakenRefClickMetric(env, request, { now } = {}) {
   return { isBot: false, counted: true };
 }
 
+export async function recordPreferArbitrumUsdcMetric(env, request, { now } = {}) {
+  const { isBot } = classifyTraffic(request);
+  if (isBot) {
+    return { isBot: true, counted: false };
+  }
+  const state = await loadState(env);
+  const day = ensureDayBucket(state, utcDateKey(now));
+  state.prefer_arbitrum_usdc = Number(state.prefer_arbitrum_usdc || 0) + 1;
+  day.prefer_arbitrum_usdc = Number(day.prefer_arbitrum_usdc || 0) + 1;
+  await saveState(env, state);
+  return { isBot: false, counted: true };
+}
+
+export async function recordPreferCardFiatMetric(env, request, { now } = {}) {
+  const { isBot } = classifyTraffic(request);
+  if (isBot) {
+    return { isBot: true, counted: false };
+  }
+  const state = await loadState(env);
+  const day = ensureDayBucket(state, utcDateKey(now));
+  state.prefer_card_fiat = Number(state.prefer_card_fiat || 0) + 1;
+  day.prefer_card_fiat = Number(day.prefer_card_fiat || 0) + 1;
+  await saveState(env, state);
+  return { isBot: false, counted: true };
+}
+
+function normalizeMetricChain(chain) {
+  const raw = String(chain || "").trim().toLowerCase();
+  if (raw === "arbitrum" || raw === "arbitrum-one" || raw === "arb" || raw === "eip155:42161") {
+    return "arbitrum";
+  }
+  return "base";
+}
+
 /**
- * Records a confirmed paid export. Stores ONLY the tx hash (never wallet address or CSV data).
- * Deduplicates by txHash so downloading all 4 CSV formats with the same tx counts once.
+ * Checks whether a txHash has already been consumed to unlock an export (prevents double-unlock).
  */
-export async function recordPaySuccessMetric(env, { txHash = null, now } = {}) {
+export async function hasConsumedPaymentTx(env, { txHash = null } = {}) {
+  const cleanHash = String(txHash || "").trim().toLowerCase();
+  if (!/^0x[0-9a-f]{64}$/.test(cleanHash)) {
+    return false;
+  }
+  const state = await loadState(env);
+  if (Array.isArray(state.pay_success_tx_hashes) && state.pay_success_tx_hashes.includes(cleanHash)) {
+    return true;
+  }
+  if (
+    Array.isArray(state.pay_success_txs) &&
+    state.pay_success_txs.some((entry) => entry && entry.txHash === cleanHash)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Records a confirmed paid export. Stores ONLY chain and tx hash (never wallet address or CSV data).
+ * Deduplicates by txHash so the same tx cannot be counted or unlocked twice.
+ */
+export async function recordPaySuccessMetric(env, { chain = "base", txHash = null, now } = {}) {
   const state = await loadState(env);
   const cleanHash = String(txHash || "").trim().toLowerCase();
+  const cleanChain = normalizeMetricChain(chain);
   const hasValidHash = /^0x[0-9a-f]{64}$/.test(cleanHash);
 
   if (!Array.isArray(state.pay_success_tx_hashes)) {
     state.pay_success_tx_hashes = [];
   }
+  if (!Array.isArray(state.pay_success_txs)) {
+    state.pay_success_txs = [];
+  }
 
-  if (hasValidHash && state.pay_success_tx_hashes.includes(cleanHash)) {
+  const alreadyRecorded =
+    hasValidHash &&
+    (state.pay_success_tx_hashes.includes(cleanHash) ||
+      state.pay_success_txs.some((entry) => entry && entry.txHash === cleanHash));
+
+  if (alreadyRecorded) {
     return { counted: false, duplicateTx: true };
   }
 
@@ -201,6 +270,10 @@ export async function recordPaySuccessMetric(env, { txHash = null, now } = {}) {
     state.pay_success_tx_hashes.push(cleanHash);
     if (state.pay_success_tx_hashes.length > MAX_STORED_TX_HASHES) {
       state.pay_success_tx_hashes = state.pay_success_tx_hashes.slice(-MAX_STORED_TX_HASHES);
+    }
+    state.pay_success_txs.push({ chain: cleanChain, txHash: cleanHash });
+    if (state.pay_success_txs.length > MAX_STORED_TX_HASHES) {
+      state.pay_success_txs = state.pay_success_txs.slice(-MAX_STORED_TX_HASHES);
     }
   }
 
@@ -223,6 +296,8 @@ export async function getPublicMetrics(env) {
         pay_step_view: Number(d.pay_step_view || 0),
         pay_step_view_bot: Number(d.pay_step_view_bot || 0),
         pay_success: Number(d.pay_success || 0),
+        prefer_arbitrum_usdc: Number(d.prefer_arbitrum_usdc || 0),
+        prefer_card_fiat: Number(d.prefer_card_fiat || 0),
         diff_runs_human: Number(d.diff_runs_human || 0),
         diff_runs_bot: Number(d.diff_runs_bot || 0),
         awaken_ref_clicks: Number(d.awaken_ref_clicks || 0)
@@ -240,6 +315,14 @@ export async function getPublicMetrics(env) {
     pay_success_tx_hashes: Array.isArray(state.pay_success_tx_hashes)
       ? state.pay_success_tx_hashes
       : [],
+    pay_success_txs: Array.isArray(state.pay_success_txs)
+      ? state.pay_success_txs.map((entry) => ({
+          chain: normalizeMetricChain(entry?.chain),
+          txHash: String(entry?.txHash || "")
+        }))
+      : [],
+    prefer_arbitrum_usdc: Number(state.prefer_arbitrum_usdc || 0),
+    prefer_card_fiat: Number(state.prefer_card_fiat || 0),
     diff_runs_human: Number(state.diff_runs_human || 0),
     diff_runs_bot: Number(state.diff_runs_bot || 0),
     awaken_ref_clicks: Number(state.awaken_ref_clicks || 0),

@@ -8,10 +8,11 @@ import {
   isValidEvmAddress,
   normalizeAddress
 } from "./hyperliquid.mjs";
-import { recordPaySuccessMetric } from "./metrics.mjs";
+import { hasConsumedPaymentTx, recordPaySuccessMetric } from "./metrics.mjs";
 import {
   FULL_EXPORT_PRICING,
   buildPaymentRequiredResponse,
+  getChainPaymentConfig,
   getX402Config,
   settleX402Payment,
   toBase64Json,
@@ -21,7 +22,7 @@ import {
 export const CORS_HEADERS = Object.freeze({
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, HEAD, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, X-PAYMENT, PAYMENT-SIGNATURE, Authorization",
+  "Access-Control-Allow-Headers": "Content-Type, X-PAYMENT, PAYMENT-SIGNATURE, X-PAYMENT-CHAIN, Authorization",
   "Access-Control-Expose-Headers":
     "PAYMENT-REQUIRED, PAYMENT-RESPONSE, X-PAYMENT-RESPONSE, X-402-Version, X-402-Network, X-402-Chain-Id, X-402-Asset, X-402-PayTo, X-402-Amount, WWW-Authenticate, Content-Disposition"
 });
@@ -74,7 +75,7 @@ export async function handlePaidExport(context, { fetchFn = fetch } = {}) {
 
   const cfg = getX402Config(env);
 
-  // Phase 1: Verify payment (x402 signature, tx:<0xhash>, or payer:<0xaddr>) BEFORE fetching or settling
+  // Phase 1: Verify payment (x402 signature, tx:<0xhash>, arbitrum:tx:<0xhash>, payer:<0xaddr>, or arbitrum:payer:<0xaddr>) BEFORE fetching or settling
   const verification = await verifyX402Payment(
     request,
     url.toString(),
@@ -90,6 +91,20 @@ export async function handlePaidExport(context, { fetchFn = fetch } = {}) {
       CORS_HEADERS,
       env
     );
+  }
+
+  // Prevent double-unlock: reject already-consumed tx hashes before fetching or settling
+  if (verification.txHash) {
+    const alreadyUsed = await hasConsumedPaymentTx(env, { txHash: verification.txHash });
+    if (alreadyUsed) {
+      return buildPaymentRequiredResponse(
+        url.toString(),
+        FULL_EXPORT_PRICING,
+        "Payment transaction has already been used to unlock an export.",
+        CORS_HEADERS,
+        env
+      );
+    }
   }
 
   // Phase 2: Fetch Hyperliquid history BEFORE settling x402
@@ -129,20 +144,32 @@ export async function handlePaidExport(context, { fetchFn = fetch } = {}) {
   }
 
   const txHash = settlement.txHash || null;
-  const metricPromise = recordPaySuccessMetric(env, { txHash }).catch(() => {});
-  if (typeof context.waitUntil === "function") {
-    context.waitUntil(metricPromise);
-  } else {
-    await metricPromise;
+  const paymentChain = settlement.chain || verification.chain || "base";
+  const chainCfg = getChainPaymentConfig(paymentChain, env) || cfg;
+
+  if (txHash) {
+    const alreadyUsed = await hasConsumedPaymentTx(env, { txHash });
+    if (alreadyUsed) {
+      return buildPaymentRequiredResponse(
+        url.toString(),
+        FULL_EXPORT_PRICING,
+        "Payment transaction has already been used to unlock an export.",
+        CORS_HEADERS,
+        env
+      );
+    }
   }
+
+  await recordPaySuccessMetric(env, { chain: paymentChain, txHash }).catch(() => {});
 
   const paymentReceipt = {
     success: true,
     settled: true,
     mode: settlement.mode,
-    network: settlement.network || cfg.network,
-    asset: cfg.asset,
-    payTo: cfg.payTo,
+    chain: paymentChain,
+    network: settlement.network || chainCfg.network,
+    asset: settlement.asset || chainCfg.asset,
+    payTo: settlement.payTo || chainCfg.payTo,
     payer: settlement.payer || "",
     amountPaid: settlement.amountPaid,
     transaction: txHash || "",

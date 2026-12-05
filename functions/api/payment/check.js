@@ -3,13 +3,14 @@ import { jsonResponse, optionsResponse } from "../../../src/http.mjs";
 import {
   FULL_EXPORT_PRICING,
   PLAIN_TRANSFER_WINDOW_SECONDS,
+  SUPPORTED_PAYMENT_CHAINS,
   findRecentUsdcTransfer,
-  getX402Config
+  getChainPaymentConfig
 } from "../../../src/x402.mjs";
 
 /**
  * Memo-less plain USDC transfer auto-detection endpoint.
- * GET /api/payment/check?payer=0x...
+ * GET /api/payment/check?payer=0x...&chain=base|arbitrum
  */
 export async function onRequest(context) {
   const { request, env } = context;
@@ -20,6 +21,7 @@ export async function onRequest(context) {
 
   const url = new URL(request.url);
   const payer = (url.searchParams.get("payer") || "").trim();
+  const rawChain = (url.searchParams.get("chain") || "base").trim().toLowerCase();
 
   if (!isValidEvmAddress(payer)) {
     return jsonResponse(
@@ -28,23 +30,39 @@ export async function onRequest(context) {
     );
   }
 
-  const cfg = getX402Config(env);
+  const cfg = getChainPaymentConfig(rawChain, env);
+  if (!cfg) {
+    return jsonResponse(
+      {
+        error: `Unsupported chain '${rawChain}'. Expected one of: ${SUPPORTED_PAYMENT_CHAINS.join(", ")}.`
+      },
+      400
+    );
+  }
+
+  const rpcUrl =
+    cfg.chain === "arbitrum" ? env?.ARBITRUM_RPC_URL || null : env?.BASE_RPC_URL || null;
+
   const match = await findRecentUsdcTransfer({
     payer,
+    chain: cfg.chain,
     requiredAmount: FULL_EXPORT_PRICING.amount,
     windowSeconds: PLAIN_TRANSFER_WINDOW_SECONDS,
     env,
-    rpcUrl: env?.BASE_RPC_URL || null
+    rpcUrl
   });
 
   if (!match.found) {
     return jsonResponse(
       {
         found: false,
+        chain: cfg.chain,
         expectedUsdc: FULL_EXPORT_PRICING.priceUsd,
         payTo: cfg.payTo,
+        asset: cfg.asset,
         network: cfg.network,
         chainLabel: cfg.chainLabel,
+        explorerBaseUrl: cfg.explorerBaseUrl,
         windowMinutes: Math.round(PLAIN_TRANSFER_WINDOW_SECONDS / 60),
         reason: match.reason
       },
@@ -56,6 +74,7 @@ export async function onRequest(context) {
   return jsonResponse(
     {
       found: true,
+      chain: cfg.chain,
       txHash: match.txHash,
       payer: match.payer,
       amountPaid: match.amountPaid,
@@ -63,7 +82,9 @@ export async function onRequest(context) {
       blockNumber: match.blockNumber,
       timestampUtc: match.timestampUtc,
       network: match.network,
-      chainLabel: cfg.chainLabel
+      asset: cfg.asset,
+      chainLabel: cfg.chainLabel,
+      explorerBaseUrl: cfg.explorerBaseUrl
     },
     200,
     { "Cache-Control": "no-store" }
