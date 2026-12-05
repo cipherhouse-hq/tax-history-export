@@ -18,7 +18,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
@@ -51,13 +51,14 @@
 
       <figure class="timeline-figure">
         <figcaption class="timeline-meta">
-          <span class="timeline-subject">Daily fills returned for <span class="mono">0xff4c…463c</span> in 2026</span>
-          <span class="timeline-stats tabular">11,449 fills · 944 funding · 428 ledger · 843 missing days</span>
+          <span id="timeline-subject" class="timeline-subject">Daily fills returned for <span class="mono">0xff4c…463c</span> in 2026</span>
+          <span id="timeline-stats" class="timeline-stats tabular">11,449 fills · 944 funding · 428 ledger · 843 missing days</span>
         </figcaption>
 
         <div class="timeline-svg-wrap">
           <svg
-            class="timeline-svg"
+            id="timeline-svg-desktop"
+            class="timeline-svg timeline-svg-desktop"
             viewBox="0 0 1032 236"
             role="img"
             aria-label="Tax year 2026 daily fills chart for wallet 0xff4c463c showing missing fills from 2024-01-30 to 2026-05-22 as a hatched block and 11,449 returned fills from May 22 to July 24."
@@ -86,31 +87,21 @@
             <rect x="48" y="18" width="377" height="176" fill="url(#gap-hatch)" />
             <line x1="425" y1="14" x2="425" y2="194" stroke="#5A5E66" stroke-width="1.2" stroke-dasharray="4 3" />
 
-            <!-- Missing range callout inside hatched block -->
-            <rect x="58" y="72" width="356" height="50" fill="#FDFCFA" fill-opacity="0.96" stroke="#D4D8DF" stroke-width="1" />
-            <text x="70" y="93" class="svg-gap-title">Hyperliquid no longer returns 2024-01-30 to 2026-05-22</text>
-            <text x="70" y="111" class="svg-gap-sub">141 days pruned in 2026 · 843 days total</text>
+            <!-- Missing range audit finding inside hatched block -->
+            <rect x="56" y="72" width="360" height="50" fill="#FDFCFA" fill-opacity="0.96" stroke="#D4D8DF" stroke-width="1" />
+            <text x="66" y="93" class="svg-gap-title">Gap: 2024-01-30 to 2026-05-22 (843d · 141d in 2026)</text>
+            <text x="66" y="111" class="svg-gap-sub">source: Hyperliquid public API, fetched 2026-12-05 04:12 UTC</text>
 
-            <!-- Returned daily fill bars (x = 48 + dayIndex * (976/365), width = 2.6px) -->
-            <!-- May 22 (day 141): 4,782 -> y=28.4, h=165.6 -->
+            <!-- Returned daily fill bars (x = 48 + dayIndex * (976/365), width = 2.8px) -->
             <rect x="425.0" y="28.4" width="2.8" height="165.6" fill="#1C4ED8" />
-            <!-- May 23 (day 142): 5,404 -> y=18.0, h=176.0 -->
             <rect x="428.0" y="18.0" width="2.8" height="176.0" fill="#1C4ED8" />
-            <!-- May 24 (day 143): 1,216 -> y=110.5, h=83.5 -->
             <rect x="431.0" y="110.5" width="2.8" height="83.5" fill="#1C4ED8" />
-            <!-- May 28 (day 147): 9 -> y=186.8, h=7.2 -->
             <rect x="441.1" y="186.8" width="2.8" height="7.2" fill="#1C4ED8" />
-            <!-- May 29 (day 148): 10 -> y=186.4, h=7.6 -->
             <rect x="443.8" y="186.4" width="2.8" height="7.6" fill="#1C4ED8" />
-            <!-- Jun 2 (day 152): 7 -> y=187.7, h=6.3 -->
             <rect x="454.5" y="187.7" width="2.8" height="6.3" fill="#1C4ED8" />
-            <!-- Jun 3 (day 153): 1 -> y=190.0, h=4.0 -->
             <rect x="457.1" y="190.0" width="2.8" height="4.0" fill="#1C4ED8" />
-            <!-- Jun 9 (day 159): 8 -> y=187.2, h=6.8 -->
             <rect x="473.2" y="187.2" width="2.8" height="6.8" fill="#1C4ED8" />
-            <!-- Jun 24 (day 174): 11 -> y=186.1, h=7.9 -->
             <rect x="513.3" y="186.1" width="2.8" height="7.9" fill="#1C4ED8" />
-            <!-- Jul 24 (day 204): 1 -> y=190.0, h=4.0 -->
             <rect x="593.5" y="190.0" width="2.8" height="4.0" fill="#1C4ED8" />
 
             <!-- Direct editorial annotations -->
@@ -138,7 +129,63 @@
               <text x="941" y="214">Dec</text>
             </g>
           </svg>
+
+          <svg
+            id="timeline-svg-mobile"
+            class="timeline-svg timeline-svg-mobile"
+            viewBox="0 0 358 148"
+            role="img"
+            aria-label="Mobile tax year 2026 daily fills chart for wallet 0xff4c463c showing missing fills through May 21 and 11,449 returned fills from May 22 to July 24."
+          >
+            <defs>
+              <pattern id="gap-hatch-mobile" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <line x1="0" y1="0" x2="0" y2="7" stroke="#9BA1AA" stroke-width="1.3" />
+              </pattern>
+            </defs>
+
+            <!-- Gridlines (sqrt scale: plot y=14..120, height=106, max=5404) -->
+            <line x1="42" y1="18.0" x2="350" y2="18.0" stroke="#E8EAEE" stroke-width="1" />
+            <line x1="42" y1="74.4" x2="350" y2="74.4" stroke="#E8EAEE" stroke-width="1" />
+            <line x1="42" y1="105.6" x2="350" y2="105.6" stroke="#E8EAEE" stroke-width="1" />
+            <line x1="42" y1="120" x2="350" y2="120" stroke="#BFC4CE" stroke-width="1" />
+
+            <!-- Y-axis labels (>= 11px at 1:1 on 390px) -->
+            <text x="36" y="22.0" text-anchor="end" class="svg-axis">5k</text>
+            <text x="36" y="78.4" text-anchor="end" class="svg-axis">1k</text>
+            <text x="36" y="109.6" text-anchor="end" class="svg-axis">100</text>
+            <text x="36" y="124" text-anchor="end" class="svg-axis">0</text>
+
+            <!-- Hatched missing range: Jan 1 (x=42) to May 21 (x=161) -->
+            <rect x="42" y="14" width="119" height="106" fill="#F4F5F7" />
+            <rect x="42" y="14" width="119" height="106" fill="url(#gap-hatch-mobile)" />
+            <line x1="161" y1="10" x2="161" y2="120" stroke="#5A5E66" stroke-width="1.2" stroke-dasharray="4 3" />
+
+            <!-- Returned daily fill bars -->
+            <rect x="161.0" y="20.3" width="2.2" height="99.7" fill="#1C4ED8" />
+            <rect x="163.4" y="14.0" width="2.2" height="106.0" fill="#1C4ED8" />
+            <rect x="165.8" y="69.7" width="2.2" height="50.3" fill="#1C4ED8" />
+            <rect x="169.0" y="115.7" width="2.2" height="4.3" fill="#1C4ED8" />
+            <rect x="171.2" y="115.4" width="2.2" height="4.6" fill="#1C4ED8" />
+            <rect x="173.4" y="116.2" width="2.2" height="3.8" fill="#1C4ED8" />
+            <rect x="176.2" y="115.9" width="2.2" height="4.1" fill="#1C4ED8" />
+            <rect x="188.8" y="115.2" width="2.2" height="4.8" fill="#1C4ED8" />
+            <rect x="214.1" y="117.0" width="2.2" height="3.0" fill="#1C4ED8" />
+
+            <!-- Three month ticks (Jan, May, Dec) at 12px -->
+            <g class="svg-axis">
+              <text x="42" y="138" text-anchor="start">Jan</text>
+              <text x="143" y="138" text-anchor="middle">May</text>
+              <text x="350" y="138" text-anchor="end">Dec</text>
+            </g>
+          </svg>
         </div>
+
+        <p id="timeline-mobile-finding" class="timeline-mobile-finding tabular">
+          Gap: 2024-01-30 to 2026-05-22 (843d total · 141d in 2026)
+        </p>
+        <p id="timeline-source" class="timeline-source tabular">
+          source: Hyperliquid public API, fetched 2026-12-05 04:12 UTC
+        </p>
       </figure>
 
       <p class="gap-statement">We fetch everything still available and mark the gap in every file.</p>

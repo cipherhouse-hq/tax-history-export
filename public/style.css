@@ -1,6 +1,6 @@
-/* Direction A — "The gap" (editorial, light)
-   Color derivation (G5): Warm editorial paper #FDFCFA, deep ledger ink #18191B,
-   muted slate #5A5E66, hatch gray #9BA1AA over #F4F5F7, single cobalt-blueprint
+/* Direction A — "The gap" (forensic audit, light)
+   Color derivation (G5): Warm ledger paper #FDFCFA, deep audit ink #18191B,
+   muted slate #555961, hatch gray #9BA1AA over #F4F5F7, single cobalt-blueprint
    accent #1C4ED8 (hue 224deg) for returned fill bars and primary action. */
 
 :root {
@@ -15,7 +15,7 @@
   --status-amber: #9a4708;
   --status-red: #b42318;
   --radius: 2px;
-  --font-display: "Newsreader", Georgia, serif;
+  --font-display: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -182,6 +182,27 @@ a:hover {
   display: block;
   width: 100%;
   height: auto;
+}
+
+.timeline-svg-mobile {
+  display: none;
+}
+
+.timeline-mobile-finding {
+  display: none;
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.timeline-source {
+  display: none;
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--ink-muted);
 }
 
 .svg-axis {
@@ -387,7 +408,7 @@ a:hover {
   margin: 0;
   font-family: var(--font-display);
   font-size: 20px;
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: -0.015em;
   color: var(--ink);
 }
@@ -459,6 +480,11 @@ a:hover {
   border-bottom: 1px solid var(--border);
   color: var(--ink);
   vertical-align: top;
+}
+
+.data-table td:first-child {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .data-table tbody tr:last-child td {
@@ -587,7 +613,7 @@ a:hover {
 .pay-title {
   margin: 0;
   font-size: 20px;
-  font-weight: 500;
+  font-weight: 400;
   font-family: var(--font-display);
 }
 
@@ -606,15 +632,20 @@ a:hover {
 .pay-steps {
   margin: 0;
   padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
 .pay-steps li {
-  margin-bottom: 18px;
+  margin: 0;
 }
 
 .step-head {
-  font-weight: 600;
-  margin-bottom: 8px;
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--ink);
+  margin-bottom: 10px;
 }
 
 .kv-list {
@@ -649,13 +680,24 @@ a:hover {
 .pay-methods {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.pay-method {
+  padding: 14px 16px 14px 0;
+}
+
+.pay-method + .pay-method {
+  padding: 14px 0 14px 16px;
+  border-left: 1px solid var(--border);
 }
 
 .method-title {
-  margin: 0 0 4px;
-  font-weight: 600;
-  font-size: 14px;
+  margin: 0 0 6px;
+  font-weight: 400;
+  font-size: 18px;
+  color: var(--ink);
 }
 
 .method-desc {
@@ -678,6 +720,156 @@ a:hover {
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 10px;
+}
+
+/* /diff page */
+.tool-head h1 {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: 44px;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+.lead {
+  margin: 0 0 24px;
+  max-width: 68ch;
+  font-size: 16px;
+  color: var(--ink-muted);
+}
+
+.upload-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.upload-box {
+  padding: 16px 18px 16px 0;
+}
+
+.upload-box + .upload-box {
+  padding: 16px 0 16px 18px;
+  border-left: 1px solid var(--border);
+}
+
+.upload-title {
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+
+.upload-hint {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+
+.file-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.file-input-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.file-trigger {
+  cursor: pointer;
+}
+
+.file-name {
+  font-size: 14px;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.diff-actions {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.sub-heading {
+  margin: 24px 0 10px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.flag-list {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+}
+
+.flag-list li {
+  margin-bottom: 8px;
+  color: var(--ink);
+}
+
+.flag-label {
+  font-weight: 600;
+}
+
+.flag-high {
+  color: var(--status-red);
+}
+
+.flag-warning {
+  color: var(--status-amber);
+}
+
+.flag-info {
+  color: var(--ink);
+}
+
+/* Terms / Prose */
+.prose {
+  max-width: 740px;
+}
+
+.prose h1 {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 44px;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+.prose h2 {
+  margin: 28px 0 8px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.prose p,
+.prose li {
+  font-size: 16px;
+  color: var(--ink);
 }
 
 /* Diff link & Notes */
@@ -737,6 +929,11 @@ a:hover {
 
 /* Mobile 390px */
 @media (max-width: 720px) {
+  html,
+  body {
+    font-size: 14px;
+  }
+
   .wrap {
     padding: 0 16px;
   }
@@ -745,9 +942,28 @@ a:hover {
     padding-top: 20px;
   }
 
-  .hero-gap h1 {
+  .hero-gap h1,
+  .tool-head h1,
+  .prose h1 {
     font-size: 36px;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
+  }
+
+  .timeline-svg-wrap {
+    padding: 10px 0 6px;
+  }
+
+  .timeline-svg-desktop {
+    display: none;
+  }
+
+  .timeline-svg-mobile {
+    display: block;
+  }
+
+  .timeline-mobile-finding,
+  .timeline-source {
+    display: block;
   }
 
   .export-form {
@@ -772,8 +988,27 @@ a:hover {
   }
 
   .metrics-strip,
-  .pay-methods {
+  .pay-methods,
+  .upload-grid {
     grid-template-columns: 1fr;
+  }
+
+  .pay-method,
+  .pay-method + .pay-method,
+  .upload-box,
+  .upload-box + .upload-box {
+    padding: 14px 0;
+    border-left: none;
+  }
+
+  .pay-method + .pay-method,
+  .upload-box + .upload-box {
+    border-top: 1px solid var(--border);
+  }
+
+  .kv-row {
+    grid-template-columns: 108px minmax(0, 1fr);
+    gap: 8px;
   }
 
   .inline-row {

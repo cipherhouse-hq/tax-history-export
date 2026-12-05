@@ -77,6 +77,288 @@ document.addEventListener("click", (event) => {
    MODULE 1: HYPERLIQUID EXPORT
    =========================== */
 
+function fmtShortAddr(addr) {
+  if (!addr || addr.length < 12) return addr || "";
+  return `${addr.slice(0, 6)}…${addr.slice(-4)}`;
+}
+
+function fmtFetchedUtc(iso) {
+  if (!iso) return "just now";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  return `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+}
+
+function fmtCompactInt(n) {
+  if (n >= 1000) {
+    const k = n / 1000;
+    return Number.isInteger(k) ? `${k}k` : `${k.toFixed(1)}k`;
+  }
+  return String(n);
+}
+
+function renderTimelineCharts(data) {
+  const subjectEl = $("timeline-subject");
+  const statsEl = $("timeline-stats");
+  const mobileFindingEl = $("timeline-mobile-finding");
+  const sourceEl = $("timeline-source");
+  const desktopSvg = $("timeline-svg-desktop");
+  const mobileSvg = $("timeline-svg-mobile");
+  if (!desktopSvg || !mobileSvg) return;
+
+  const { address, year, fetchedAtUtc, summary, truncation } = data;
+  const dailyFills = Array.isArray(data.dailyFills) ? data.dailyFills : [];
+  const shortAddr = fmtShortAddr(address);
+  const fetchedLabel = fmtFetchedUtc(fetchedAtUtc);
+  const isSpecificYear = /^\d{4}$/.test(String(year));
+  const yrNum = isSpecificYear ? Number(year) : new Date().getUTCFullYear();
+
+  const rangeStartMs = isSpecificYear
+    ? Date.UTC(yrNum, 0, 1)
+    : (() => {
+        const candidates = [
+          truncation?.earliestAccountActivityUtc,
+          truncation?.earliestFillUtc,
+          dailyFills[0]?.date ? `${dailyFills[0].date}T00:00:00Z` : null,
+          summary?.dateRangeStartUtc
+        ]
+          .filter(Boolean)
+          .map((s) => Date.parse(s))
+          .filter(Number.isFinite);
+        return candidates.length ? Math.min(...candidates) : Date.UTC(yrNum, 0, 1);
+      })();
+
+  const rangeEndMs = isSpecificYear
+    ? Date.UTC(yrNum + 1, 0, 1)
+    : (() => {
+        const candidates = [
+          dailyFills[dailyFills.length - 1]?.date
+            ? Date.parse(`${dailyFills[dailyFills.length - 1].date}T00:00:00Z`) + 86400000
+            : null,
+          summary?.dateRangeEndUtc ? Date.parse(summary.dateRangeEndUtc) : null,
+          Date.now()
+        ].filter(Number.isFinite);
+        const maxMs = candidates.length ? Math.max(...candidates) : Date.UTC(yrNum + 1, 0, 1);
+        return Math.max(maxMs, rangeStartMs + 86400000 * 7);
+      })();
+
+  const totalSpanMs = Math.max(86400000, rangeEndMs - rangeStartMs);
+  const toFrac = (ms) => Math.max(0, Math.min(1, (ms - rangeStartMs) / totalSpanMs));
+
+  const missingDaysTotal = truncation?.missingDaysEstimate || 0;
+  const gapStartStr =
+    truncation?.earliestAccountActivityUtc?.slice(0, 10) ||
+    truncation?.earliestFundingUtc?.slice(0, 10) ||
+    truncation?.earliestLedgerUtc?.slice(0, 10) ||
+    null;
+  const gapEndStr = truncation?.earliestFillUtc?.slice(0, 10) || null;
+
+  let gapX0Frac = 0;
+  let gapX1Frac = 0;
+  let gapDaysInRange = 0;
+  if (truncation?.isTruncated && gapStartStr) {
+    const gStartMs = Date.parse(`${gapStartStr}T00:00:00Z`);
+    const gEndMs = gapEndStr ? Date.parse(`${gapEndStr}T00:00:00Z`) : rangeEndMs;
+    const clippedStart = Math.max(rangeStartMs, gStartMs);
+    const clippedEnd = Math.min(rangeEndMs, gEndMs);
+    if (clippedEnd > clippedStart) {
+      gapX0Frac = toFrac(clippedStart);
+      gapX1Frac = toFrac(clippedEnd);
+      gapDaysInRange = Math.max(1, Math.round((clippedEnd - clippedStart) / 86400000));
+    }
+  }
+
+  if (subjectEl) {
+    subjectEl.innerHTML = `Daily fills returned for <span class="mono">${escapeHtml(shortAddr)}</span> ${isSpecificYear ? `in ${escapeHtml(year)}` : "(all available)"}`;
+  }
+  if (statsEl) {
+    const gapStat = truncation?.isTruncated
+      ? ` · ${fmtInt(missingDaysTotal)} missing days`
+      : " · 0 missing days";
+    statsEl.textContent = `${fmtInt(summary.fillCount)} fills · ${fmtInt(summary.fundingCount)} funding · ${fmtInt(summary.ledgerCount)} ledger${gapStat}`;
+  }
+  if (sourceEl) {
+    sourceEl.textContent = `source: Hyperliquid public API, fetched ${fetchedLabel}`;
+  }
+
+  const gapTitleText = truncation?.isTruncated
+    ? `Gap: ${gapStartStr || "earlier"} to ${gapEndStr || "cutoff"} (${fmtInt(missingDaysTotal)}d${isSpecificYear && gapDaysInRange ? ` · ${fmtInt(gapDaysInRange)}d in ${year}` : ""})`
+    : `No fill gap detected (${fmtInt(summary.fillCount)} fills returned)`;
+
+  if (mobileFindingEl) {
+    mobileFindingEl.textContent = gapTitleText;
+  }
+
+  const maxCount = Math.max(1, ...dailyFills.map((d) => d.count));
+  const yScaleMax = maxCount;
+  const makeTicks = (maxVal) => {
+    if (maxVal >= 2000) {
+      const top = Math.floor(maxVal / 1000) * 1000;
+      return [0, 100, 1000, top];
+    }
+    if (maxVal >= 200) {
+      const top = Math.floor(maxVal / 100) * 100;
+      return [0, 10, 100, top];
+    }
+    if (maxVal >= 20) {
+      const top = Math.floor(maxVal / 10) * 10;
+      return [0, Math.round(top / 4), top];
+    }
+    return maxVal <= 2 ? [0, maxVal] : [0, Math.ceil(maxVal / 2), maxVal];
+  };
+  const yTicks = [...new Set(makeTicks(maxCount))].sort((a, b) => a - b);
+
+  // Desktop SVG (1032 x 236)
+  {
+    const plotL = 48;
+    const plotR = 1024;
+    const plotW = plotR - plotL;
+    const plotT = 18;
+    const plotB = 194;
+    const plotH = plotB - plotT;
+    const yOf = (v) => plotB - plotH * Math.sqrt(Math.max(0, v) / yScaleMax);
+
+    const gridLines = yTicks
+      .map((t) => {
+        const y = yOf(t).toFixed(1);
+        const stroke = t === 0 ? "#BFC4CE" : "#E8EAEE";
+        return `<line x1="${plotL}" y1="${y}" x2="${plotR}" y2="${y}" stroke="${stroke}" stroke-width="1" />
+                <text x="${plotL - 8}" y="${(Number(y) + 4).toFixed(1)}" text-anchor="end" class="svg-axis">${escapeHtml(fmtInt(t))}</text>`;
+      })
+      .join("");
+
+    let gapSvg = "";
+    if (gapX1Frac > gapX0Frac) {
+      const gx = plotL + gapX0Frac * plotW;
+      const gw = Math.max(2, (gapX1Frac - gapX0Frac) * plotW);
+      const gxEnd = gx + gw;
+      const boxW = Math.min(370, Math.max(280, gw - 16));
+      const boxX = gw >= 300 ? gx + 8 : Math.min(plotR - boxW - 8, gxEnd + 10);
+      gapSvg = `
+        <rect x="${gx.toFixed(1)}" y="${plotT}" width="${gw.toFixed(1)}" height="${plotH}" fill="#F4F5F7" />
+        <rect x="${gx.toFixed(1)}" y="${plotT}" width="${gw.toFixed(1)}" height="${plotH}" fill="url(#gap-hatch)" />
+        <line x1="${gxEnd.toFixed(1)}" y1="14" x2="${gxEnd.toFixed(1)}" y2="${plotB}" stroke="#5A5E66" stroke-width="1.2" stroke-dasharray="4 3" />
+        <rect x="${boxX.toFixed(1)}" y="72" width="${boxW.toFixed(1)}" height="50" fill="#FDFCFA" fill-opacity="0.96" stroke="#D4D8DF" stroke-width="1" />
+        <text x="${(boxX + 10).toFixed(1)}" y="93" class="svg-gap-title">${escapeHtml(gapTitleText)}</text>
+        <text x="${(boxX + 10).toFixed(1)}" y="111" class="svg-gap-sub">source: Hyperliquid public API, fetched ${escapeHtml(fetchedLabel)}</text>
+      `;
+    } else if (!truncation?.isTruncated) {
+      gapSvg = `
+        <text x="${plotL + 8}" y="34" class="svg-annot">${escapeHtml(gapTitleText)} · source: Hyperliquid public API, fetched ${escapeHtml(fetchedLabel)}</text>
+      `;
+    }
+
+    const barsSvg = dailyFills
+      .map((d) => {
+        const ms = Date.parse(`${d.date}T00:00:00Z`);
+        if (!Number.isFinite(ms)) return "";
+        const x = (plotL + toFrac(ms) * plotW).toFixed(1);
+        const h = Math.max(3, plotB - yOf(d.count));
+        const y = (plotB - h).toFixed(1);
+        return `<rect x="${x}" y="${y}" width="2.8" height="${h.toFixed(1)}" fill="#1C4ED8" />`;
+      })
+      .join("");
+
+    const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const xTicksSvg = isSpecificYear
+      ? monthNames
+          .map((m, idx) => {
+            const x = (plotL + toFrac(Date.UTC(yrNum, idx, 1)) * plotW).toFixed(1);
+            return `<text x="${x}" y="214">${m}</text>`;
+          })
+          .join("")
+      : [0, 0.25, 0.5, 0.75, 1]
+          .map((frac, idx) => {
+            const ms = rangeStartMs + frac * totalSpanMs;
+            const label = new Date(ms).toISOString().slice(0, 7);
+            const x = (plotL + frac * plotW).toFixed(1);
+            const anchor = idx === 4 ? "end" : idx === 0 ? "start" : "middle";
+            return `<text x="${x}" y="214" text-anchor="${anchor}">${label}</text>`;
+          })
+          .join("");
+
+    desktopSvg.innerHTML = `
+      <defs>
+        <pattern id="gap-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="8" stroke="#9BA1AA" stroke-width="1.4" />
+        </pattern>
+      </defs>
+      ${gridLines}
+      ${gapSvg}
+      ${barsSvg}
+      <text x="${plotR}" y="184" text-anchor="end" class="svg-scale-note">Square-root y-axis</text>
+      <g class="svg-axis">${xTicksSvg}</g>
+    `;
+  }
+
+  // Mobile SVG (358 x 148, 1:1 on 390px, >= 11px labels, 3 ticks Jan/May/Dec)
+  {
+    const plotL = 42;
+    const plotR = 350;
+    const plotW = plotR - plotL;
+    const plotT = 14;
+    const plotB = 120;
+    const plotH = plotB - plotT;
+    const yOf = (v) => plotB - plotH * Math.sqrt(Math.max(0, v) / yScaleMax);
+
+    const gridLines = yTicks
+      .map((t) => {
+        const y = yOf(t).toFixed(1);
+        const stroke = t === 0 ? "#BFC4CE" : "#E8EAEE";
+        return `<line x1="${plotL}" y1="${y}" x2="${plotR}" y2="${y}" stroke="${stroke}" stroke-width="1" />
+                <text x="${plotL - 6}" y="${(Number(y) + 4).toFixed(1)}" text-anchor="end" class="svg-axis">${escapeHtml(fmtCompactInt(t))}</text>`;
+      })
+      .join("");
+
+    let gapSvg = "";
+    if (gapX1Frac > gapX0Frac) {
+      const gx = plotL + gapX0Frac * plotW;
+      const gw = Math.max(2, (gapX1Frac - gapX0Frac) * plotW);
+      const gxEnd = gx + gw;
+      gapSvg = `
+        <rect x="${gx.toFixed(1)}" y="${plotT}" width="${gw.toFixed(1)}" height="${plotH}" fill="#F4F5F7" />
+        <rect x="${gx.toFixed(1)}" y="${plotT}" width="${gw.toFixed(1)}" height="${plotH}" fill="url(#gap-hatch-mobile)" />
+        <line x1="${gxEnd.toFixed(1)}" y1="10" x2="${gxEnd.toFixed(1)}" y2="${plotB}" stroke="#5A5E66" stroke-width="1.2" stroke-dasharray="4 3" />
+      `;
+    }
+
+    const barsSvg = dailyFills
+      .map((d) => {
+        const ms = Date.parse(`${d.date}T00:00:00Z`);
+        if (!Number.isFinite(ms)) return "";
+        const x = (plotL + toFrac(ms) * plotW).toFixed(1);
+        const h = Math.max(3, plotB - yOf(d.count));
+        const y = (plotB - h).toFixed(1);
+        return `<rect x="${x}" y="${y}" width="2.2" height="${h.toFixed(1)}" fill="#1C4ED8" />`;
+      })
+      .join("");
+
+    const xTicksSvg = isSpecificYear
+      ? `
+        <text x="${plotL}" y="138" text-anchor="start">Jan</text>
+        <text x="${(plotL + toFrac(Date.UTC(yrNum, 4, 1)) * plotW).toFixed(1)}" y="138" text-anchor="middle">May</text>
+        <text x="${plotR}" y="138" text-anchor="end">Dec</text>
+      `
+      : `
+        <text x="${plotL}" y="138" text-anchor="start">${new Date(rangeStartMs).toISOString().slice(0, 7)}</text>
+        <text x="${(plotL + plotW * 0.5).toFixed(1)}" y="138" text-anchor="middle">${new Date(rangeStartMs + totalSpanMs * 0.5).toISOString().slice(0, 7)}</text>
+        <text x="${plotR}" y="138" text-anchor="end">${new Date(rangeEndMs).toISOString().slice(0, 7)}</text>
+      `;
+
+    mobileSvg.innerHTML = `
+      <defs>
+        <pattern id="gap-hatch-mobile" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="7" stroke="#9BA1AA" stroke-width="1.3" />
+        </pattern>
+      </defs>
+      ${gridLines}
+      ${gapSvg}
+      ${barsSvg}
+      <g class="svg-axis">${xTicksSvg}</g>
+    `;
+  }
+}
+
 function renderSummaryMetrics(summary) {
   const container = $("summary-metrics");
   if (!container) return;
@@ -234,6 +516,7 @@ async function runPreview(address, year) {
     hideEl($("pay-status-banner"));
     hideEl($("pay-step-panel"));
 
+    renderTimelineCharts(data);
     renderTruncationBanner(data.truncation, data.summary);
     renderSummaryMetrics(data.summary);
     renderPreviewTable(state.activeFormat);

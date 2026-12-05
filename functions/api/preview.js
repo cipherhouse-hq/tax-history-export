@@ -59,6 +59,17 @@ export async function onRequest(context) {
   const previews = buildPreviewExports(history, 25);
   const cfg = getX402Config(env);
 
+  const dailyCounts = new Map();
+  for (const f of history.fills) {
+    if (typeof f?.time === "number" && Number.isFinite(f.time)) {
+      const day = new Date(f.time).toISOString().slice(0, 10);
+      dailyCounts.set(day, (dailyCounts.get(day) || 0) + 1);
+    }
+  }
+  const dailyFills = [...dailyCounts.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([date, count]) => ({ date, count }));
+
   const metricPromise = recordPreviewMetric(env, request).catch(() => {});
   if (typeof context.waitUntil === "function") {
     context.waitUntil(metricPromise);
@@ -76,6 +87,7 @@ export async function onRequest(context) {
       summary: history.summary,
       truncation: history.truncation,
       pagination: history.pagination,
+      dailyFills,
       previews,
       pricing: {
         priceUsdc: FULL_EXPORT_PRICING.priceUsd,
