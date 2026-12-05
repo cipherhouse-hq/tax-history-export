@@ -365,19 +365,32 @@
       <!-- PAYMENT (ONLY SHOWN AFTER PREVIEW) -->
       <div class="pay-section" id="pay-box">
         <div class="pay-bar">
-          <p class="pay-title">Full export: 5 USDC on Base</p>
+          <p class="pay-title">Full export: 5 USDC on Base or Arbitrum</p>
           <button type="button" id="open-pay-step-btn" class="btn btn-primary">
             Unlock full export
           </button>
         </div>
         <p class="pay-sub">
-          Unlocks all 5 full CSV files (Koinly Universal, Awaken Perpetuals, Awaken Transfers, CoinTracker, Generic) for this address and tax year. Buyer pays Base network gas. Data export tooling only — not tax advice.
+          Unlocks all 5 full CSV files (Koinly Universal, Awaken Perpetuals, Awaken Transfers, CoinTracker, Generic) for this address and tax year. Data export tooling only — not tax advice.
         </p>
 
         <div id="pay-step-panel" class="pay-panel hidden">
+          <div class="pay-chain-row">
+            <span class="pay-chain-label">Payment network</span>
+            <div class="tab-group" id="pay-chain-tabs" role="radiogroup" aria-label="Payment network">
+              <button type="button" class="tab-btn active" data-pay-chain="base" role="radio" aria-checked="true">Base</button>
+              <button type="button" class="tab-btn" data-pay-chain="arbitrum" role="radio" aria-checked="false">Arbitrum</button>
+            </div>
+          </div>
+
+          <div id="pay-gas-notes" class="pay-gas-notes">
+            <p class="pay-gas-line">x402 on Base: no ETH needed, you only sign.</p>
+            <p class="pay-gas-line">Plain transfer: you pay a small gas fee in ETH on that chain.</p>
+          </div>
+
           <ol class="pay-steps">
             <li>
-              <div class="step-head">Send exactly 5.00 USDC on Base</div>
+              <div id="pay-step-1-head" class="step-head">Send exactly 5.00 USDC on Base</div>
               <dl class="kv-list">
                 <div class="kv-row">
                   <dt>Network</dt>
@@ -409,7 +422,7 @@
               <div class="pay-methods">
                 <div class="pay-method">
                   <p class="method-title">Option A: auto-detect by sending wallet</p>
-                  <p class="method-desc">Enter the wallet address that sent 5.00 USDC on Base (detected within 60 minutes, no memo needed).</p>
+                  <p id="pay-option-a-desc" class="method-desc">Enter the wallet address that sent 5.00 USDC on Base (detected within 60 minutes, no memo needed).</p>
                   <div class="inline-row">
                     <input id="payer-address-input" class="input mono" type="text" placeholder="Your sending 0x address" spellcheck="false" />
                     <button type="button" id="check-payer-btn" class="btn btn-primary">Check payment</button>
@@ -418,7 +431,7 @@
 
                 <div class="pay-method">
                   <p class="method-title">Option B: verify transaction hash</p>
-                  <p class="method-desc">Paste a confirmed Base transaction hash to unlock all 5 full CSV files immediately.</p>
+                  <p id="pay-option-b-desc" class="method-desc">Paste a confirmed Base transaction hash to unlock all 5 full CSV files immediately.</p>
                   <div class="inline-row">
                     <input id="tx-hash-input" class="input mono" type="text" placeholder="0x... (64-char Base tx hash)" spellcheck="false" />
                     <button type="button" id="verify-tx-btn" class="btn btn-secondary">Verify and unlock</button>
@@ -433,6 +446,11 @@
           <div id="unlocked-downloads" class="unlocked-block hidden">
             <p id="unlocked-receipt-banner" class="status-line"></p>
             <div class="download-grid" id="full-download-buttons"></div>
+          </div>
+
+          <div class="pay-card-alt">
+            <button type="button" id="prefer-card-btn" class="text-btn pay-card-trigger">I'd rather pay by card</button>
+            <p id="prefer-card-reply" class="pay-card-reply hidden">Card payments aren't available yet — only 5.00 USDC on Base or Arbitrum for now.</p>
           </div>
         </div>
       </div>

@@ -3,7 +3,9 @@ import {
   getPublicMetrics,
   recordAwakenRefClickMetric,
   recordDiffRunMetric,
-  recordPayStepViewMetric
+  recordPayStepViewMetric,
+  recordPreferArbitrumUsdcMetric,
+  recordPreferCardFiatMetric
 } from "../../src/metrics.mjs";
 
 export async function onRequest(context) {
@@ -36,8 +38,23 @@ export async function onRequest(context) {
         "Cache-Control": "no-store"
       });
     }
+    if (body?.event === "prefer_arbitrum_usdc") {
+      const result = await recordPreferArbitrumUsdcMetric(env, request);
+      return jsonResponse({ ok: true, event: "prefer_arbitrum_usdc", ...result }, 200, {
+        "Cache-Control": "no-store"
+      });
+    }
+    if (body?.event === "prefer_card_fiat") {
+      const result = await recordPreferCardFiatMetric(env, request);
+      return jsonResponse({ ok: true, event: "prefer_card_fiat", ...result }, 200, {
+        "Cache-Control": "no-store"
+      });
+    }
     return jsonResponse(
-      { error: "Unsupported metrics event. Expected 'pay_step_view', 'diff_runs', or 'awaken_ref_clicks'." },
+      {
+        error:
+          "Unsupported metrics event. Expected 'pay_step_view', 'diff_runs', 'awaken_ref_clicks', 'prefer_arbitrum_usdc', or 'prefer_card_fiat'."
+      },
       400
     );
   }

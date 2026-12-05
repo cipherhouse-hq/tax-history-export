@@ -6,7 +6,7 @@ import {
 } from "../../src/hyperliquid.mjs";
 import { jsonResponse, optionsResponse } from "../../src/http.mjs";
 import { recordPreviewMetric } from "../../src/metrics.mjs";
-import { FULL_EXPORT_PRICING, getX402Config } from "../../src/x402.mjs";
+import { ARBITRUM_CONFIG, FULL_EXPORT_PRICING, getX402Config } from "../../src/x402.mjs";
 
 /**
  * Free preview endpoint:
@@ -98,7 +98,29 @@ export async function onRequest(context) {
         asset: cfg.asset,
         payTo: cfg.payTo,
         isTestnet: cfg.isTestnet,
-        basescanBaseUrl: cfg.basescanBaseUrl
+        basescanBaseUrl: cfg.basescanBaseUrl,
+        chains: {
+          base: {
+            chain: "base",
+            chainLabel: cfg.chainLabel,
+            network: cfg.network,
+            chainId: cfg.chainId,
+            asset: cfg.asset,
+            payTo: cfg.payTo,
+            explorerBaseUrl: cfg.explorerBaseUrl || cfg.basescanBaseUrl,
+            supportsX402: true
+          },
+          arbitrum: {
+            chain: "arbitrum",
+            chainLabel: ARBITRUM_CONFIG.chainLabel,
+            network: ARBITRUM_CONFIG.network,
+            chainId: ARBITRUM_CONFIG.chainId,
+            asset: ARBITRUM_CONFIG.asset,
+            payTo: ARBITRUM_CONFIG.payTo,
+            explorerBaseUrl: ARBITRUM_CONFIG.explorerBaseUrl,
+            supportsX402: false
+          }
+        }
       }
     },
     200,

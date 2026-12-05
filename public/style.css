@@ -629,6 +629,58 @@ a:hover {
   border-top: 1px solid var(--border);
 }
 
+.pay-chain-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.pay-chain-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.pay-gas-notes {
+  margin: 0 0 18px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+
+.pay-gas-line {
+  margin: 0;
+}
+
+.pay-gas-line + .pay-gas-line {
+  margin-top: 4px;
+}
+
+.pay-card-alt {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.pay-card-trigger {
+  color: var(--ink-muted);
+}
+
+.pay-card-trigger:hover {
+  color: var(--ink);
+}
+
+.pay-card-reply {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+
 .pay-steps {
   margin: 0;
   padding-left: 20px;
