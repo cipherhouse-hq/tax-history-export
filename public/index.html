@@ -84,6 +84,15 @@
     </div>
   </header>
 
+  <div id="sample-banner" class="sample-banner" role="region" aria-label="Sample data notice">
+    <div class="wrap sample-banner-inner">
+      <span class="sample-banner-text">Viewing sample data</span>
+      <button type="button" id="sample-banner-cta" class="btn-banner">
+        Paste your own address
+      </button>
+    </div>
+  </div>
+
   <main class="wrap page-main">
     <section class="hero-gap" aria-label="Hyperliquid tax year timeline">
       <h1>Your Hyperliquid fills stop where the API cuts off.</h1>
@@ -238,6 +247,7 @@
             class="input mono"
             type="text"
             placeholder="0xff4cd3826ecee12acd4329aada4a2d3419fc463c"
+            aria-describedby="readonly-note"
             autocomplete="off"
             spellcheck="false"
             required
@@ -258,6 +268,10 @@
           Run free preview
         </button>
       </form>
+
+      <p id="readonly-note" class="input-note">
+        Public address only. Read-only: no wallet connection, no signature, no access to funds.
+      </p>
 
       <div class="examples-line">
         <span class="examples-label">Sample wallets:</span>

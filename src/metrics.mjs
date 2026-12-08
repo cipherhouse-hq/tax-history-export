@@ -4,6 +4,10 @@ const BOT_UA_PATTERN =
   /bot|crawler|spider|slurp|curl|wget|python-requests|httpx|aiohttp|go-http-client|java\/|okhttp|axios|node-fetch|undici|headless|playwright|puppeteer|selenium|phantomjs|lighthouse|pagespeed|uptimerobot|pingdom|datadog|monitor|scanner|checker|ops-metrics|postman|insomnia|httpie/i;
 
 const DEFAULT_STATE = () => ({
+  sample_view: 0,
+  sample_view_bot: 0,
+  own_wallet_preview: 0,
+  own_wallet_preview_bot: 0,
   preview_human: 0,
   preview_bot: 0,
   pay_step_view: 0,
@@ -34,6 +38,10 @@ function ensureDayBucket(state, dateKey) {
   }
   if (!state.daily[dateKey]) {
     state.daily[dateKey] = {
+      sample_view: 0,
+      sample_view_bot: 0,
+      own_wallet_preview: 0,
+      own_wallet_preview_bot: 0,
       preview_human: 0,
       preview_bot: 0,
       pay_step_view: 0,
@@ -115,6 +123,40 @@ async function saveState(env, state) {
   }
   memoryFallback = state;
   return true;
+}
+
+export async function recordSampleViewMetric(env, request, { now } = {}) {
+  const { isBot } = classifyTraffic(request);
+  const state = await loadState(env);
+  const day = ensureDayBucket(state, utcDateKey(now));
+
+  if (isBot) {
+    state.sample_view_bot = Number(state.sample_view_bot || 0) + 1;
+    day.sample_view_bot = Number(day.sample_view_bot || 0) + 1;
+  } else {
+    state.sample_view = Number(state.sample_view || 0) + 1;
+    day.sample_view = Number(day.sample_view || 0) + 1;
+  }
+
+  await saveState(env, state);
+  return { isBot, counted: !isBot };
+}
+
+export async function recordOwnWalletPreviewMetric(env, request, { now } = {}) {
+  const { isBot } = classifyTraffic(request);
+  const state = await loadState(env);
+  const day = ensureDayBucket(state, utcDateKey(now));
+
+  if (isBot) {
+    state.own_wallet_preview_bot = Number(state.own_wallet_preview_bot || 0) + 1;
+    day.own_wallet_preview_bot = Number(day.own_wallet_preview_bot || 0) + 1;
+  } else {
+    state.own_wallet_preview = Number(state.own_wallet_preview || 0) + 1;
+    day.own_wallet_preview = Number(day.own_wallet_preview || 0) + 1;
+  }
+
+  await saveState(env, state);
+  return { isBot, counted: !isBot };
 }
 
 export async function recordPreviewMetric(env, request, { now } = {}) {
@@ -291,6 +333,10 @@ export async function getPublicMetrics(env) {
       const d = dailyMap[date] || {};
       return {
         date,
+        sample_view: Number(d.sample_view || 0),
+        sample_view_bot: Number(d.sample_view_bot || 0),
+        own_wallet_preview: Number(d.own_wallet_preview || 0),
+        own_wallet_preview_bot: Number(d.own_wallet_preview_bot || 0),
         preview_human: Number(d.preview_human || 0),
         preview_bot: Number(d.preview_bot || 0),
         pay_step_view: Number(d.pay_step_view || 0),
@@ -307,6 +353,10 @@ export async function getPublicMetrics(env) {
   return {
     source: "cipherhouse-tax-history",
     storage: env?.METRICS_KV ? "cloudflare_kv" : "memory_fallback",
+    sample_view: Number(state.sample_view || 0),
+    sample_view_bot: Number(state.sample_view_bot || 0),
+    own_wallet_preview: Number(state.own_wallet_preview || 0),
+    own_wallet_preview_bot: Number(state.own_wallet_preview_bot || 0),
     preview_human: Number(state.preview_human || 0),
     preview_bot: Number(state.preview_bot || 0),
     pay_step_view: Number(state.pay_step_view || 0),

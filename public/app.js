@@ -1,14 +1,22 @@
 import { reconcile1099DaDiff } from "./diff-1099da.mjs";
+import {
+  applySampleBannerState,
+  decidePreviewOutcome,
+  getInitialPreviewIntent,
+  trackSampleViewOnce
+} from "./funnel.mjs";
 
 const state = {
   previewData: null,
   activeFormat: "koinly",
   selectedPayChain: "base",
+  sampleViewTracked: false,
   payStepTracked: false,
   preferArbitrumTracked: false,
   preferCardTracked: false,
   unlockedBundle: null,
   diffReport: null,
+  diffUploadedOwnCsv: false,
   csv1099DaText: "",
   csvTaxAppText: ""
 };
@@ -601,6 +609,12 @@ async function runPreview(address, year) {
     hideEl($("pay-status-banner"));
     hideEl($("pay-step-panel"));
 
+    const outcome = decidePreviewOutcome(data.address || address);
+    applySampleBannerState($("sample-banner"), outcome.showSampleBanner);
+    if (outcome.trackOwnWalletPreview) {
+      trackMetricEvent("own_wallet_preview");
+    }
+
     renderTimelineCharts(data);
     renderTruncationBanner(data.truncation, data.summary);
     renderSummaryMetrics(data.summary);
@@ -610,6 +624,9 @@ async function runPreview(address, year) {
     $("preview-results").classList.remove("hidden");
   } catch (err) {
     showError(errEl, err instanceof Error ? err.message : String(err));
+    if (!state.previewData) {
+      applySampleBannerState($("sample-banner"), true);
+    }
   } finally {
     btn.disabled = false;
     btn.textContent = "Run free preview";
@@ -784,6 +801,16 @@ function renderDiffReport(report) {
 
 const previewForm = $("preview-form");
 if (previewForm) {
+  $("sample-banner-cta")?.addEventListener("click", () => {
+    const addrInput = $("hl-address");
+    if (!addrInput) return;
+    addrInput.scrollIntoView({ behavior: "smooth", block: "center" });
+    addrInput.focus({ preventScroll: true });
+    if (addrInput.value) {
+      addrInput.select();
+    }
+  });
+
   previewForm.addEventListener("submit", (e) => {
     e.preventDefault();
     const address = $("hl-address").value.trim();
@@ -919,6 +946,27 @@ if (previewForm) {
     const headerPrefix = cfg.chain === "arbitrum" ? "arbitrum:tx:" : "tx:";
     await fetchPaidBundle(`${headerPrefix}${txHash}`, cfg.chain);
   });
+
+  const initialIntent = getInitialPreviewIntent(window.location.search, $("hl-year")?.value || "2026");
+  if ($("hl-year")) {
+    $("hl-year").value = initialIntent.year;
+  }
+  if (initialIntent.address && $("hl-address")) {
+    $("hl-address").value = initialIntent.address;
+  }
+  applySampleBannerState($("sample-banner"), initialIntent.showSampleBanner);
+  if (initialIntent.shouldTrackSampleView) {
+    trackSampleViewOnce({
+      storage: window.sessionStorage,
+      stateObj: state,
+      trackFn: trackMetricEvent
+    });
+  }
+  if (initialIntent.error) {
+    showError($("preview-error"), initialIntent.error);
+  } else if (initialIntent.shouldRunPreview) {
+    runPreview(initialIntent.address, initialIntent.year);
+  }
 }
 
 const runDiffBtn = $("run-diff-btn");
@@ -927,6 +975,7 @@ if (runDiffBtn) {
     const f = e.target.files?.[0];
     if (!f) return;
     state.csv1099DaText = await f.text();
+    state.diffUploadedOwnCsv = true;
     const nameEl = $("file-1099da-name");
     if (nameEl) nameEl.textContent = f.name;
     $("diff-file-status").textContent = `Loaded 1099-DA: ${f.name}`;
@@ -936,6 +985,7 @@ if (runDiffBtn) {
     const f = e.target.files?.[0];
     if (!f) return;
     state.csvTaxAppText = await f.text();
+    state.diffUploadedOwnCsv = true;
     const nameEl = $("file-taxapp-name");
     if (nameEl) nameEl.textContent = f.name;
     $("diff-file-status").textContent = `Loaded tax-app CSV: ${f.name}`;
@@ -944,6 +994,7 @@ if (runDiffBtn) {
   $("load-sample-diff-btn").addEventListener("click", () => {
     state.csv1099DaText = SAMPLE_1099DA_CSV;
     state.csvTaxAppText = SAMPLE_TAXAPP_CSV;
+    state.diffUploadedOwnCsv = false;
     const n1 = $("file-1099da-name");
     const n2 = $("file-taxapp-name");
     if (n1) n1.textContent = "sample-2026-1099da.csv";
@@ -966,6 +1017,9 @@ if (runDiffBtn) {
       const report = reconcile1099DaDiff(state.csv1099DaText, state.csvTaxAppText);
       renderDiffReport(report);
       trackMetricEvent("diff_runs");
+      if (state.diffUploadedOwnCsv) {
+        trackMetricEvent("own_wallet_preview");
+      }
     } catch (err) {
       showError(errEl, err instanceof Error ? err.message : String(err));
     }

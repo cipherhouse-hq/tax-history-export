@@ -128,6 +128,57 @@ a:hover {
   height: 4px;
 }
 
+/* Sample data banner (static in HTML for zero CLS; sticky on desktop, static on 390px) */
+.sample-banner {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--surface-muted);
+  border-bottom: 1px solid var(--border);
+}
+
+.sample-banner-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.sample-banner-text {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.btn-banner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: #ffffff;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-banner:hover {
+  border-color: var(--ink);
+}
+
+.btn-banner:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 /* Main */
 .page-main {
   padding-top: 32px;
@@ -352,8 +403,15 @@ a:hover {
   color: var(--accent-hover);
 }
 
+.input-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
 .examples-line {
-  margin-top: 12px;
+  margin-top: 8px;
   font-size: 14px;
   color: var(--ink-muted);
   display: flex;
@@ -988,6 +1046,21 @@ a:hover {
 
   .wrap {
     padding: 0 16px;
+  }
+
+  .sample-banner {
+    position: static;
+  }
+
+  .sample-banner-inner {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .sample-banner-text {
+    font-size: 13px;
   }
 
   .page-main {

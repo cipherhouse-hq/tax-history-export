@@ -3,9 +3,11 @@ import {
   getPublicMetrics,
   recordAwakenRefClickMetric,
   recordDiffRunMetric,
+  recordOwnWalletPreviewMetric,
   recordPayStepViewMetric,
   recordPreferArbitrumUsdcMetric,
-  recordPreferCardFiatMetric
+  recordPreferCardFiatMetric,
+  recordSampleViewMetric
 } from "../../src/metrics.mjs";
 
 export async function onRequest(context) {
@@ -20,6 +22,18 @@ export async function onRequest(context) {
       return jsonResponse({ error: "Invalid JSON body." }, 400);
     }
 
+    if (body?.event === "sample_view") {
+      const result = await recordSampleViewMetric(env, request);
+      return jsonResponse({ ok: true, event: "sample_view", ...result }, 200, {
+        "Cache-Control": "no-store"
+      });
+    }
+    if (body?.event === "own_wallet_preview") {
+      const result = await recordOwnWalletPreviewMetric(env, request);
+      return jsonResponse({ ok: true, event: "own_wallet_preview", ...result }, 200, {
+        "Cache-Control": "no-store"
+      });
+    }
     if (body?.event === "pay_step_view") {
       const result = await recordPayStepViewMetric(env, request);
       return jsonResponse({ ok: true, event: "pay_step_view", ...result }, 200, {
@@ -53,7 +67,7 @@ export async function onRequest(context) {
     return jsonResponse(
       {
         error:
-          "Unsupported metrics event. Expected 'pay_step_view', 'diff_runs', 'awaken_ref_clicks', 'prefer_arbitrum_usdc', or 'prefer_card_fiat'."
+          "Unsupported metrics event. Expected 'sample_view', 'own_wallet_preview', 'pay_step_view', 'diff_runs', 'awaken_ref_clicks', 'prefer_arbitrum_usdc', or 'prefer_card_fiat'."
       },
       400
     );

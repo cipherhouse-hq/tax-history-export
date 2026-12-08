@@ -19,13 +19,23 @@ import {
   getPublicMetrics,
   recordAwakenRefClickMetric,
   recordDiffRunMetric,
+  recordOwnWalletPreviewMetric,
   recordPayStepViewMetric,
   recordPaySuccessMetric,
   recordPreferArbitrumUsdcMetric,
   recordPreferCardFiatMetric,
   recordPreviewMetric,
+  recordSampleViewMetric,
   resetMemoryMetrics
 } from "../src/metrics.mjs";
+import {
+  SAMPLE_ADDRESSES,
+  applySampleBannerState,
+  decidePreviewOutcome,
+  getInitialPreviewIntent,
+  isSampleAddress,
+  trackSampleViewOnce
+} from "../public/funnel.mjs";
 
 const ERC20_TRANSFER_TOPIC =
   "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
@@ -548,4 +558,182 @@ test("bot-filtered prefer_arbitrum_usdc and prefer_card_fiat counters track tota
   assert.equal(pub.daily.length, 1);
   assert.equal(pub.daily[0].prefer_arbitrum_usdc, 1);
   assert.equal(pub.daily[0].prefer_card_fiat, 1);
+});
+
+test("bot-filtered sample_view and own_wallet_preview funnel counters track totals and daily", async () => {
+  resetMemoryMetrics();
+  const humanHeaders = {
+    "content-type": "application/json",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0",
+    "accept-language": "en-US,en;q=0.9"
+  };
+  const botHeaders = {
+    "content-type": "application/json",
+    "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+  };
+
+  // Direct calls: bot is separated into *_bot and counted=false
+  const botSample = await recordSampleViewMetric(
+    {},
+    new Request("https://example.com/api/metrics", { headers: botHeaders })
+  );
+  const botOwn = await recordOwnWalletPreviewMetric(
+    {},
+    new Request("https://example.com/api/metrics", { headers: botHeaders })
+  );
+  assert.equal(botSample.isBot, true);
+  assert.equal(botSample.counted, false);
+  assert.equal(botOwn.isBot, true);
+  assert.equal(botOwn.counted, false);
+
+  // Via /api/metrics POST endpoint for human funnel progression
+  const resSample = await metricsHandler({
+    request: new Request("https://example.com/api/metrics", {
+      method: "POST",
+      headers: humanHeaders,
+      body: JSON.stringify({ event: "sample_view" })
+    }),
+    env: {}
+  });
+  assert.equal(resSample.status, 200);
+  const bodySample = await resSample.json();
+  assert.equal(bodySample.event, "sample_view");
+  assert.equal(bodySample.isBot, false);
+  assert.equal(bodySample.counted, true);
+
+  const resOwn = await metricsHandler({
+    request: new Request("https://example.com/api/metrics", {
+      method: "POST",
+      headers: humanHeaders,
+      body: JSON.stringify({ event: "own_wallet_preview" })
+    }),
+    env: {}
+  });
+  assert.equal(resOwn.status, 200);
+  const bodyOwn = await resOwn.json();
+  assert.equal(bodyOwn.event, "own_wallet_preview");
+  assert.equal(bodyOwn.isBot, false);
+  assert.equal(bodyOwn.counted, true);
+
+  const resPayStep = await metricsHandler({
+    request: new Request("https://example.com/api/metrics", {
+      method: "POST",
+      headers: humanHeaders,
+      body: JSON.stringify({ event: "pay_step_view" })
+    }),
+    env: {}
+  });
+  assert.equal(resPayStep.status, 200);
+
+  // GET /api/metrics exposes full sample_view -> own_wallet_preview -> pay_step_view funnel
+  const getRes = await metricsHandler({
+    request: new Request("https://example.com/api/metrics", { method: "GET" }),
+    env: {}
+  });
+  assert.equal(getRes.status, 200);
+  const pub = await getRes.json();
+  assert.equal(pub.sample_view, 1);
+  assert.equal(pub.sample_view_bot, 1);
+  assert.equal(pub.own_wallet_preview, 1);
+  assert.equal(pub.own_wallet_preview_bot, 1);
+  assert.equal(pub.pay_step_view, 1);
+  assert.equal(pub.daily.length, 1);
+  assert.equal(pub.daily[0].sample_view, 1);
+  assert.equal(pub.daily[0].sample_view_bot, 1);
+  assert.equal(pub.daily[0].own_wallet_preview, 1);
+  assert.equal(pub.daily[0].own_wallet_preview_bot, 1);
+  assert.equal(pub.daily[0].pay_step_view, 1);
+});
+
+test("funnel helpers distinguish sample vs own address, wire ?address=, deduplicate sample_view per session, and toggle banner", () => {
+  const sampleTruncated = SAMPLE_ADDRESSES[0];
+  const sampleComplete = SAMPLE_ADDRESSES[1];
+  const ownWallet = "0x1111111111111111111111111111111111111111";
+
+  assert.equal(isSampleAddress(sampleTruncated), true);
+  assert.equal(isSampleAddress(sampleTruncated.toUpperCase()), true);
+  assert.equal(isSampleAddress(sampleComplete), true);
+  assert.equal(isSampleAddress(ownWallet), false);
+
+  // Sample preview keeps banner visible and does not log own_wallet_preview
+  const sampleOutcome = decidePreviewOutcome(sampleTruncated);
+  assert.deepEqual(sampleOutcome, {
+    isSample: true,
+    showSampleBanner: true,
+    trackOwnWalletPreview: false
+  });
+
+  // Own wallet preview hides banner and logs own_wallet_preview
+  const ownOutcome = decidePreviewOutcome(ownWallet);
+  assert.deepEqual(ownOutcome, {
+    isSample: false,
+    showSampleBanner: false,
+    trackOwnWalletPreview: true
+  });
+
+  // Initial URL intent: default load -> sample banner shown, sample_view tracked
+  const defaultIntent = getInitialPreviewIntent("");
+  assert.equal(defaultIntent.shouldRunPreview, false);
+  assert.equal(defaultIntent.showSampleBanner, true);
+  assert.equal(defaultIntent.shouldTrackSampleView, true);
+
+  // Initial URL intent: ?address=<own>&year=2025 -> auto-runs preview, hides banner, skips sample_view
+  const ownIntent = getInitialPreviewIntent(`?address=${ownWallet}&year=2025`);
+  assert.equal(ownIntent.shouldRunPreview, true);
+  assert.equal(ownIntent.address, ownWallet);
+  assert.equal(ownIntent.year, "2025");
+  assert.equal(ownIntent.showSampleBanner, false);
+  assert.equal(ownIntent.shouldTrackSampleView, false);
+
+  // Initial URL intent: ?address=<sample> -> auto-runs preview, keeps sample banner & tracks sample_view
+  const sampleIntent = getInitialPreviewIntent(`?address=${sampleComplete}`);
+  assert.equal(sampleIntent.shouldRunPreview, true);
+  assert.equal(sampleIntent.isSample, true);
+  assert.equal(sampleIntent.showSampleBanner, true);
+  assert.equal(sampleIntent.shouldTrackSampleView, true);
+
+  // Initial URL intent: invalid ?address= -> shows error, keeps sample banner
+  const invalidIntent = getInitialPreviewIntent("?address=not-an-address");
+  assert.equal(invalidIntent.shouldRunPreview, false);
+  assert.equal(invalidIntent.showSampleBanner, true);
+  assert.ok(invalidIntent.error);
+
+  // Banner show/hide toggles "hidden" class cleanly
+  const classes = new Set();
+  const fakeBanner = {
+    classList: {
+      toggle(cls, force) {
+        if (force) classes.add(cls);
+        else classes.delete(cls);
+      }
+    }
+  };
+  applySampleBannerState(fakeBanner, true);
+  assert.equal(classes.has("hidden"), false);
+  applySampleBannerState(fakeBanner, false);
+  assert.equal(classes.has("hidden"), true);
+  applySampleBannerState(fakeBanner, true);
+  assert.equal(classes.has("hidden"), false);
+
+  // sample_view fires only once per session
+  const store = new Map();
+  const fakeStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, v)
+  };
+  const tracked = [];
+  const stateObj = { sampleViewTracked: false };
+  const firstCall = trackSampleViewOnce({
+    storage: fakeStorage,
+    stateObj,
+    trackFn: (evt) => tracked.push(evt)
+  });
+  const secondCall = trackSampleViewOnce({
+    storage: fakeStorage,
+    stateObj,
+    trackFn: (evt) => tracked.push(evt)
+  });
+  assert.equal(firstCall, true);
+  assert.equal(secondCall, false);
+  assert.deepEqual(tracked, ["sample_view"]);
 });
