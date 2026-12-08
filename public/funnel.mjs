@@ -3,9 +3,25 @@ export const SAMPLE_ADDRESSES = Object.freeze([
   "0x6f19ef62facdfde5a96be1fafe82a8a5ba6fa71b"
 ]);
 
+export const HEADLINE_TRUNCATED = "Your Hyperliquid fills stop where the API cuts off.";
+export const HEADLINE_COMPLETE = "Your Hyperliquid fills are complete in the API.";
+
 const SAMPLE_ADDRESS_SET = new Set(SAMPLE_ADDRESSES);
 const VALID_EVM_RE = /^0x[0-9a-fA-F]{40}$/;
 const SUPPORTED_YEARS = new Set(["2026", "2025", "2024", "all"]);
+
+export function formatCount(n, singular, plural = `${singular}s`) {
+  const num = Number(n || 0);
+  const formatted = num.toLocaleString("en-US");
+  return `${formatted} ${Math.abs(num) === 1 ? singular : plural}`;
+}
+
+export function getHeroHeadline(truncation) {
+  if (truncation && truncation.isTruncated === false) {
+    return HEADLINE_COMPLETE;
+  }
+  return HEADLINE_TRUNCATED;
+}
 
 export function isSampleAddress(address) {
   return SAMPLE_ADDRESS_SET.has(String(address || "").trim().toLowerCase());

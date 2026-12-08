@@ -29,9 +29,13 @@ import {
   resetMemoryMetrics
 } from "../src/metrics.mjs";
 import {
+  HEADLINE_COMPLETE,
+  HEADLINE_TRUNCATED,
   SAMPLE_ADDRESSES,
   applySampleBannerState,
   decidePreviewOutcome,
+  formatCount,
+  getHeroHeadline,
   getInitialPreviewIntent,
   isSampleAddress,
   trackSampleViewOnce
@@ -736,4 +740,25 @@ test("funnel helpers distinguish sample vs own address, wire ?address=, deduplic
   assert.equal(firstCall, true);
   assert.equal(secondCall, false);
   assert.deepEqual(tracked, ["sample_view"]);
+});
+
+test("formatCount singularizes fills, funding, ledger, and days when count is 1", () => {
+  assert.equal(formatCount(0, "fill"), "0 fills");
+  assert.equal(formatCount(1, "fill"), "1 fill");
+  assert.equal(formatCount(11449, "fill"), "11,449 fills");
+  assert.equal(formatCount(1, "funding", "funding"), "1 funding");
+  assert.equal(formatCount(944, "funding", "funding"), "944 funding");
+  assert.equal(formatCount(1, "ledger", "ledger"), "1 ledger");
+  assert.equal(formatCount(162, "ledger", "ledger"), "162 ledger");
+  assert.equal(formatCount(0, "missing day"), "0 missing days");
+  assert.equal(formatCount(1, "missing day"), "1 missing day");
+  assert.equal(formatCount(843, "missing day"), "843 missing days");
+});
+
+test("getHeroHeadline switches to no-gap headline only when truncation.isTruncated is false", () => {
+  assert.equal(getHeroHeadline(null), HEADLINE_TRUNCATED);
+  assert.equal(getHeroHeadline(undefined), HEADLINE_TRUNCATED);
+  assert.equal(getHeroHeadline({ isTruncated: true }), HEADLINE_TRUNCATED);
+  assert.equal(getHeroHeadline({ isTruncated: false }), HEADLINE_COMPLETE);
+  assert.equal(HEADLINE_COMPLETE, "Your Hyperliquid fills are complete in the API.");
 });

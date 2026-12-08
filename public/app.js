@@ -2,6 +2,8 @@ import { reconcile1099DaDiff } from "./diff-1099da.mjs";
 import {
   applySampleBannerState,
   decidePreviewOutcome,
+  formatCount,
+  getHeroHeadline,
   getInitialPreviewIntent,
   trackSampleViewOnce
 } from "./funnel.mjs";
@@ -202,14 +204,18 @@ function renderTimelineCharts(data) {
     }
   }
 
+  const headlineEl = $("hero-headline");
+  if (headlineEl) {
+    headlineEl.textContent = getHeroHeadline(truncation);
+  }
   if (subjectEl) {
     subjectEl.innerHTML = `Daily fills returned for <span class="mono">${escapeHtml(shortAddr)}</span> ${isSpecificYear ? `in ${escapeHtml(year)}` : "(all available)"}`;
   }
   if (statsEl) {
     const gapStat = truncation?.isTruncated
-      ? ` · ${fmtInt(missingDaysTotal)} missing days`
-      : " · 0 missing days";
-    statsEl.textContent = `${fmtInt(summary.fillCount)} fills · ${fmtInt(summary.fundingCount)} funding · ${fmtInt(summary.ledgerCount)} ledger${gapStat}`;
+      ? ` · ${formatCount(missingDaysTotal, "missing day")}`
+      : ` · ${formatCount(0, "missing day")}`;
+    statsEl.textContent = `${formatCount(summary.fillCount, "fill")} · ${formatCount(summary.fundingCount, "funding", "funding")} · ${formatCount(summary.ledgerCount, "ledger", "ledger")}${gapStat}`;
   }
   if (sourceEl) {
     sourceEl.textContent = `source: Hyperliquid public API, fetched ${fetchedLabel}`;
@@ -217,7 +223,7 @@ function renderTimelineCharts(data) {
 
   const gapTitleText = truncation?.isTruncated
     ? `Gap: ${gapStartStr || "earlier"} to ${gapEndStr || "cutoff"} (${fmtInt(missingDaysTotal)}d${isSpecificYear && gapDaysInRange ? ` · ${fmtInt(gapDaysInRange)}d in ${year}` : ""})`
-    : `No fill gap detected (${fmtInt(summary.fillCount)} fills returned)`;
+    : `No fill gap detected (${formatCount(summary.fillCount, "fill")} returned)`;
 
   if (mobileFindingEl) {
     mobileFindingEl.textContent = gapTitleText;

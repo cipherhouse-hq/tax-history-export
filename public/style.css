@@ -306,8 +306,30 @@ a:hover {
 .export-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 170px auto;
-  gap: 12px;
+  column-gap: 12px;
+  row-gap: 8px;
   align-items: end;
+}
+
+.export-form .field-addr {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.export-form .field-year {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.export-form #preview-btn {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.export-form .input-note {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin: 0;
 }
 
 .field {
@@ -1093,6 +1115,19 @@ a:hover {
 
   .export-form {
     grid-template-columns: 1fr;
+    row-gap: 12px;
+  }
+
+  .export-form .field-addr,
+  .export-form .field-year,
+  .export-form #preview-btn,
+  .export-form .input-note {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .export-form .input-note {
+    margin: -6px 0 0;
   }
 
   .format-strip {
