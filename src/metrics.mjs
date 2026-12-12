@@ -4,6 +4,10 @@ const BOT_UA_PATTERN =
   /bot|crawler|spider|slurp|curl|wget|python-requests|httpx|aiohttp|go-http-client|java\/|okhttp|axios|node-fetch|undici|headless|playwright|puppeteer|selenium|phantomjs|lighthouse|pagespeed|uptimerobot|pingdom|datadog|monitor|scanner|checker|ops-metrics|postman|insomnia|httpie/i;
 
 const DEFAULT_STATE = () => ({
+  page_view: 0,
+  page_view_bot: 0,
+  first_day: null,
+  backfilled_days: [],
   sample_view: 0,
   sample_view_bot: 0,
   own_wallet_preview: 0,
@@ -38,6 +42,10 @@ function ensureDayBucket(state, dateKey) {
   }
   if (!state.daily[dateKey]) {
     state.daily[dateKey] = {
+      page_view: 0,
+      page_view_bot: 0,
+      by_src: {},
+      referrers: {},
       sample_view: 0,
       sample_view_bot: 0,
       own_wallet_preview: 0,
@@ -53,6 +61,9 @@ function ensureDayBucket(state, dateKey) {
       diff_runs_bot: 0,
       awaken_ref_clicks: 0
     };
+  }
+  if (!state.first_day || dateKey < state.first_day) {
+    state.first_day = dateKey;
   }
   const keys = Object.keys(state.daily).sort();
   if (keys.length > MAX_DAILY_DAYS) {
@@ -90,6 +101,115 @@ export function classifyTraffic(request) {
   return { isBot: false, reason: "human" };
 }
 
+
+const MAX_SRC_KEYS = 50;
+const SRC_FIELDS = ["page_view", "sample_view", "own_wallet_preview", "pay_step_view", "pay_success"];
+
+export function sanitizeSrc(value) {
+  const v = String(value || "").trim().toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 32);
+  return v || null;
+}
+
+/** ?src= (preferred) or ?utm_source= from a URL string; "(none)" when absent. */
+export function srcFromUrl(urlString) {
+  try {
+    const u = new URL(urlString);
+    return sanitizeSrc(u.searchParams.get("src") || u.searchParams.get("utm_source")) || "(none)";
+  } catch {
+    return "(none)";
+  }
+}
+
+/** src for an API event: explicit body src, else ?src= on the page URL carried in Referer. */
+export function resolveSrc(request, explicit = null) {
+  const direct = sanitizeSrc(explicit);
+  if (direct) return direct;
+  const ref = request?.headers?.get?.("referer");
+  return ref ? srcFromUrl(ref) : "(none)";
+}
+
+export function referrerHost(request) {
+  const ref = request?.headers?.get?.("referer");
+  if (!ref) return "(direct)";
+  try {
+    const host = new URL(ref).hostname.toLowerCase();
+    const self = new URL(request.url).hostname.toLowerCase();
+    return host === self ? "(direct)" : host.slice(0, 80);
+  } catch {
+    return "(direct)";
+  }
+}
+
+function capKey(map, key) {
+  if (key in map || Object.keys(map).length < MAX_SRC_KEYS) return key;
+  return "(other)";
+}
+
+function bumpSrc(day, src, field) {
+  if (!day.by_src || typeof day.by_src !== "object") day.by_src = {};
+  const k = capKey(day.by_src, src || "(none)");
+  if (!day.by_src[k]) {
+    day.by_src[k] = Object.fromEntries(SRC_FIELDS.map((f) => [f, 0]));
+  }
+  day.by_src[k][field] = Number(day.by_src[k][field] || 0) + 1;
+}
+
+function nextDay(key) {
+  const d = new Date(`${key}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+function expectedDays(first, last) {
+  const out = [];
+  for (let k = first; k <= last && out.length <= MAX_DAILY_DAYS + 1; k = nextDay(k)) out.push(k);
+  return out;
+}
+
+/**
+ * Creates explicit zero buckets for every day from first_day to `today`.
+ * Days created here (no event ever wrote them) are listed in state.backfilled_days.
+ * Returns the list of days newly created.
+ */
+function materializeDays(state, today) {
+  if (!state.daily || typeof state.daily !== "object" || Array.isArray(state.daily)) state.daily = {};
+  const stored = Object.keys(state.daily).sort();
+  const first = state.first_day && state.first_day < (stored[0] || today) ? state.first_day : stored[0] || today;
+  const created = [];
+  for (const key of expectedDays(first, today)) {
+    if (!state.daily[key]) {
+      ensureDayBucket(state, key);
+      created.push(key);
+    }
+  }
+  if (created.length) {
+    const prior = Array.isArray(state.backfilled_days) ? state.backfilled_days : [];
+    state.backfilled_days = [...new Set([...prior, ...created])].sort().slice(-MAX_DAILY_DAYS);
+  }
+  return created;
+}
+
+export async function recordPageViewMetric(env, request, { now } = {}) {
+  const { isBot } = classifyTraffic(request);
+  const state = await loadState(env);
+  const today = utcDateKey(now);
+  materializeDays(state, today);
+  const day = ensureDayBucket(state, today);
+  if (isBot) {
+    state.page_view_bot = Number(state.page_view_bot || 0) + 1;
+    day.page_view_bot = Number(day.page_view_bot || 0) + 1;
+  } else {
+    state.page_view = Number(state.page_view || 0) + 1;
+    day.page_view = Number(day.page_view || 0) + 1;
+    bumpSrc(day, srcFromUrl(request.url), "page_view");
+    if (!day.referrers || typeof day.referrers !== "object") day.referrers = {};
+    const host = capKey(day.referrers, referrerHost(request));
+    day.referrers[host] = Number(day.referrers[host] || 0) + 1;
+  }
+  await saveState(env, state);
+  return { isBot, counted: !isBot };
+}
+
 let memoryFallback = DEFAULT_STATE();
 
 export function resetMemoryMetrics() {
@@ -125,7 +245,7 @@ async function saveState(env, state) {
   return true;
 }
 
-export async function recordSampleViewMetric(env, request, { now } = {}) {
+export async function recordSampleViewMetric(env, request, { now, src } = {}) {
   const { isBot } = classifyTraffic(request);
   const state = await loadState(env);
   const day = ensureDayBucket(state, utcDateKey(now));
@@ -136,13 +256,14 @@ export async function recordSampleViewMetric(env, request, { now } = {}) {
   } else {
     state.sample_view = Number(state.sample_view || 0) + 1;
     day.sample_view = Number(day.sample_view || 0) + 1;
+    bumpSrc(day, resolveSrc(request, src), "sample_view");
   }
 
   await saveState(env, state);
   return { isBot, counted: !isBot };
 }
 
-export async function recordOwnWalletPreviewMetric(env, request, { now } = {}) {
+export async function recordOwnWalletPreviewMetric(env, request, { now, src } = {}) {
   const { isBot } = classifyTraffic(request);
   const state = await loadState(env);
   const day = ensureDayBucket(state, utcDateKey(now));
@@ -153,6 +274,7 @@ export async function recordOwnWalletPreviewMetric(env, request, { now } = {}) {
   } else {
     state.own_wallet_preview = Number(state.own_wallet_preview || 0) + 1;
     day.own_wallet_preview = Number(day.own_wallet_preview || 0) + 1;
+    bumpSrc(day, resolveSrc(request, src), "own_wallet_preview");
   }
 
   await saveState(env, state);
@@ -176,7 +298,7 @@ export async function recordPreviewMetric(env, request, { now } = {}) {
   return { isBot };
 }
 
-export async function recordPayStepViewMetric(env, request, { now } = {}) {
+export async function recordPayStepViewMetric(env, request, { now, src } = {}) {
   const { isBot } = classifyTraffic(request);
   const state = await loadState(env);
   const day = ensureDayBucket(state, utcDateKey(now));
@@ -187,6 +309,7 @@ export async function recordPayStepViewMetric(env, request, { now } = {}) {
   } else {
     state.pay_step_view += 1;
     day.pay_step_view += 1;
+    bumpSrc(day, resolveSrc(request, src), "pay_step_view");
   }
 
   await saveState(env, state);
@@ -282,7 +405,7 @@ export async function hasConsumedPaymentTx(env, { txHash = null } = {}) {
  * Records a confirmed paid export. Stores ONLY chain and tx hash (never wallet address or CSV data).
  * Deduplicates by txHash so the same tx cannot be counted or unlocked twice.
  */
-export async function recordPaySuccessMetric(env, { chain = "base", txHash = null, now } = {}) {
+export async function recordPaySuccessMetric(env, { chain = "base", txHash = null, now, request = null, src = null } = {}) {
   const state = await loadState(env);
   const cleanHash = String(txHash || "").trim().toLowerCase();
   const cleanChain = normalizeMetricChain(chain);
@@ -307,6 +430,7 @@ export async function recordPaySuccessMetric(env, { chain = "base", txHash = nul
   const day = ensureDayBucket(state, utcDateKey(now));
   state.pay_success += 1;
   day.pay_success += 1;
+  bumpSrc(day, resolveSrc(request, src), "pay_success");
 
   if (hasValidHash) {
     state.pay_success_tx_hashes.push(cleanHash);
@@ -323,36 +447,66 @@ export async function recordPaySuccessMetric(env, { chain = "base", txHash = nul
   return { counted: true, duplicateTx: false };
 }
 
-export async function getPublicMetrics(env) {
+function dayView(date, d, backfilled) {
+  const bySrc = {};
+  for (const [k, v] of Object.entries(d.by_src || {})) {
+    bySrc[k] = Object.fromEntries(SRC_FIELDS.map((f) => [f, Number(v?.[f] || 0)]));
+  }
+  return {
+    date,
+    backfilled,
+    page_view: Number(d.page_view || 0),
+    page_view_bot: Number(d.page_view_bot || 0),
+    sample_view: Number(d.sample_view || 0),
+    sample_view_bot: Number(d.sample_view_bot || 0),
+    own_wallet_preview: Number(d.own_wallet_preview || 0),
+    own_wallet_preview_bot: Number(d.own_wallet_preview_bot || 0),
+    preview_human: Number(d.preview_human || 0),
+    preview_bot: Number(d.preview_bot || 0),
+    pay_step_view: Number(d.pay_step_view || 0),
+    pay_step_view_bot: Number(d.pay_step_view_bot || 0),
+    pay_success: Number(d.pay_success || 0),
+    prefer_arbitrum_usdc: Number(d.prefer_arbitrum_usdc || 0),
+    prefer_card_fiat: Number(d.prefer_card_fiat || 0),
+    diff_runs_human: Number(d.diff_runs_human || 0),
+    diff_runs_bot: Number(d.diff_runs_bot || 0),
+    awaken_ref_clicks: Number(d.awaken_ref_clicks || 0),
+    by_src: bySrc,
+    referrers: { ...(d.referrers || {}) }
+  };
+}
+
+/**
+ * Public reader. Materializes explicit zero buckets for every day first_day..today, persists them,
+ * and FAILS LOUDLY (error + missing_days, ok=false) if any expected day is still absent
+ * (e.g. KV write failed) instead of silently skipping it.
+ */
+export async function getPublicMetrics(env, { now } = {}) {
   const state = await loadState(env);
-  const dailyMap =
-    state.daily && typeof state.daily === "object" && !Array.isArray(state.daily) ? state.daily : {};
+  const today = utcDateKey(now);
+  const created = materializeDays(state, today);
+  let persisted = true;
+  if (created.length) persisted = await saveState(env, state);
+
+  const dailyMap = state.daily;
+  const first = Object.keys(dailyMap).sort()[0] || today;
+  const missing = expectedDays(first, today).filter((k) => !dailyMap[k]);
+  const backfilledSet = new Set(Array.isArray(state.backfilled_days) ? state.backfilled_days : []);
   const daily = Object.keys(dailyMap)
     .sort()
-    .map((date) => {
-      const d = dailyMap[date] || {};
-      return {
-        date,
-        sample_view: Number(d.sample_view || 0),
-        sample_view_bot: Number(d.sample_view_bot || 0),
-        own_wallet_preview: Number(d.own_wallet_preview || 0),
-        own_wallet_preview_bot: Number(d.own_wallet_preview_bot || 0),
-        preview_human: Number(d.preview_human || 0),
-        preview_bot: Number(d.preview_bot || 0),
-        pay_step_view: Number(d.pay_step_view || 0),
-        pay_step_view_bot: Number(d.pay_step_view_bot || 0),
-        pay_success: Number(d.pay_success || 0),
-        prefer_arbitrum_usdc: Number(d.prefer_arbitrum_usdc || 0),
-        prefer_card_fiat: Number(d.prefer_card_fiat || 0),
-        diff_runs_human: Number(d.diff_runs_human || 0),
-        diff_runs_bot: Number(d.diff_runs_bot || 0),
-        awaken_ref_clicks: Number(d.awaken_ref_clicks || 0)
-      };
-    });
+    .map((date) => dayView(date, dailyMap[date] || {}, backfilledSet.has(date)));
 
-  return {
+  const body = {
     source: "cipherhouse-tax-history",
+    ok: missing.length === 0 && persisted,
+    error: null,
+    missing_days: missing,
+    backfilled_days: [...backfilledSet].sort(),
+    first_day: first,
+    last_day: today,
     storage: env?.METRICS_KV ? "cloudflare_kv" : "memory_fallback",
+    page_view: Number(state.page_view || 0),
+    page_view_bot: Number(state.page_view_bot || 0),
     sample_view: Number(state.sample_view || 0),
     sample_view_bot: Number(state.sample_view_bot || 0),
     own_wallet_preview: Number(state.own_wallet_preview || 0),
@@ -379,4 +533,10 @@ export async function getPublicMetrics(env) {
     daily,
     updated_at: state.updated_at || new Date().toISOString()
   };
+  if (missing.length) {
+    body.error = `Missing daily buckets: ${missing.join(", ")}`;
+  } else if (!persisted) {
+    body.error = "Failed to persist zero-filled daily buckets to KV.";
+  }
+  return body;
 }

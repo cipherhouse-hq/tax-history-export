@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "include": ["/", "/index.html", "/diff", "/diff.html", "/api/*", "/health", "/.well-known/*"],
+  "exclude": []
+}

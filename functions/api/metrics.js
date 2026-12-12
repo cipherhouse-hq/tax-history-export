@@ -23,19 +23,19 @@ export async function onRequest(context) {
     }
 
     if (body?.event === "sample_view") {
-      const result = await recordSampleViewMetric(env, request);
+      const result = await recordSampleViewMetric(env, request, { src: body?.src });
       return jsonResponse({ ok: true, event: "sample_view", ...result }, 200, {
         "Cache-Control": "no-store"
       });
     }
     if (body?.event === "own_wallet_preview") {
-      const result = await recordOwnWalletPreviewMetric(env, request);
+      const result = await recordOwnWalletPreviewMetric(env, request, { src: body?.src });
       return jsonResponse({ ok: true, event: "own_wallet_preview", ...result }, 200, {
         "Cache-Control": "no-store"
       });
     }
     if (body?.event === "pay_step_view") {
-      const result = await recordPayStepViewMetric(env, request);
+      const result = await recordPayStepViewMetric(env, request, { src: body?.src });
       return jsonResponse({ ok: true, event: "pay_step_view", ...result }, 200, {
         "Cache-Control": "no-store"
       });
@@ -78,5 +78,5 @@ export async function onRequest(context) {
   }
 
   const metrics = await getPublicMetrics(env);
-  return jsonResponse(metrics, 200, { "Cache-Control": "no-store" });
+  return jsonResponse(metrics, metrics.ok ? 200 : 500, { "Cache-Control": "no-store" });
 }

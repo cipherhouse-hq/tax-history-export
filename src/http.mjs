@@ -160,7 +160,7 @@ export async function handlePaidExport(context, { fetchFn = fetch } = {}) {
     }
   }
 
-  await recordPaySuccessMetric(env, { chain: paymentChain, txHash }).catch(() => {});
+  await recordPaySuccessMetric(env, { chain: paymentChain, txHash, request }).catch(() => {});
 
   const paymentReceipt = {
     success: true,

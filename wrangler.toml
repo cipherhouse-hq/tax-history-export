@@ -5,3 +5,8 @@ compatibility_date = "2026-11-01"
 [[kv_namespaces]]
 binding = "METRICS_KV"
 id = "828aff180129446b89131a64ca80d7af"
+
+# Preview deployments use their own KV so previews never write to production metrics.
+[[env.preview.kv_namespaces]]
+binding = "METRICS_KV"
+id = "800be265357f491eadfa11b12e4a3d8d"
