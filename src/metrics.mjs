@@ -1,3 +1,4 @@
+import { metricsKv } from "./d1-store.mjs";
 const METRICS_KEY = "tax_history_metrics_v1";
 
 const BOT_UA_PATTERN =
@@ -346,9 +347,9 @@ export function resetMemoryMetrics() {
 }
 
 async function loadState(env) {
-  if (env?.METRICS_KV) {
+  if (metricsKv(env)) {
     try {
-      const raw = await env.METRICS_KV.get(METRICS_KEY);
+      const raw = await metricsKv(env).get(METRICS_KEY);
       if (raw) {
         return { ...DEFAULT_STATE(), ...JSON.parse(raw) };
       }
@@ -362,9 +363,9 @@ async function loadState(env) {
 
 async function saveState(env, state) {
   state.updated_at = new Date().toISOString();
-  if (env?.METRICS_KV) {
+  if (metricsKv(env)) {
     try {
-      await env.METRICS_KV.put(METRICS_KEY, JSON.stringify(state));
+      await metricsKv(env).put(METRICS_KEY, JSON.stringify(state));
       return true;
     } catch {
       return false;
@@ -634,7 +635,7 @@ export async function getPublicMetrics(env, { now } = {}) {
     backfilled_days: [...backfilledSet].sort(),
     first_day: first,
     last_day: today,
-    storage: env?.METRICS_KV ? "cloudflare_kv" : "memory_fallback",
+    storage: metricsKv(env) ? (metricsKv(env).backend === "d1" ? "cloudflare_d1" : "cloudflare_kv") : "memory_fallback",
     page_view: Number(state.page_view || 0),
     page_view_bot: Number(state.page_view_bot || 0),
     sample_view: Number(state.sample_view || 0),

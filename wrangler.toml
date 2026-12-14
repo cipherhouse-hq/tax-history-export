@@ -10,3 +10,11 @@ id = "828aff180129446b89131a64ca80d7af"
 [[env.preview.kv_namespaces]]
 binding = "METRICS_KV"
 id = "800be265357f491eadfa11b12e4a3d8d"
+
+# Metrics state lives in D1 (free plan: 100,000 row writes a day; KV allows 1,000 for the
+# whole account). METRICS_KV stays bound so values written before the move are still read.
+# Preview overrides kv_namespaces, so it gets no D1 binding and keeps its own KV.
+[[d1_databases]]
+binding = "METRICS_DB"
+database_name = "cipherhouse-tax-history-store"
+database_id = "1244d2f7-0753-4432-9b7b-27affeeb8e6e"
