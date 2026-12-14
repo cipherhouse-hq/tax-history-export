@@ -3,3 +3,6 @@ node_modules/
 .dev.vars
 *.log
 .DS_Store
+
+# Local wrangler account cache (account id + email)
+.cloudflare/
