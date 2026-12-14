@@ -137,6 +137,72 @@ export function srcFromUrl(urlString) {
   return attributionFromUrl(urlString).src;
 }
 
+// Landing referer host: lowercase, leading "www." stripped, host only. Empty referer is "(direct)";
+// this product's own hosts (its *.pages.dev, ratingplay.cc) are "(internal)". Stored per UTC day.
+export const MAX_REFERER_HOSTS_PER_DAY = 200;
+const OWN_REFERER_HOST = /(^|\.)cipherhouse-tax-history\.pages\.dev$|(^|\.)ratingplay\.cc$/;
+
+export function refererLandingHost(request) {
+  const raw = String(request?.headers?.get?.("referer") || "").trim();
+  if (!raw) return "(direct)";
+  let host;
+  let self = "";
+  try {
+    host = new URL(raw).hostname.toLowerCase();
+  } catch {
+    return "other";
+  }
+  try {
+    self = new URL(request.url).hostname.toLowerCase();
+  } catch {
+    // ignore
+  }
+  if (!host) return "(direct)";
+  if (host === self || OWN_REFERER_HOST.test(host)) return "(internal)";
+  host = host.replace(/^www\./, "");
+  return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host) && host.length <= 100 ? host : "other";
+}
+
+function bumpRefererLanding(day, host, isBot) {
+  if (!day.referer_landings || typeof day.referer_landings !== "object") day.referer_landings = {};
+  const r = day.referer_landings;
+  const kind = isBot ? "bot" : "human";
+  let target;
+  if (host === "(direct)" || host === "(internal)") {
+    const k = host === "(direct)" ? "direct" : "internal";
+    target = r[k] = r[k] || { human: 0, bot: 0 };
+  } else {
+    if (!r.by_host || typeof r.by_host !== "object") r.by_host = {};
+    const known = Object.keys(r.by_host).filter((h) => h !== "other").length;
+    const k = r.by_host[host] || known < MAX_REFERER_HOSTS_PER_DAY ? host : "other";
+    target = r.by_host[k] = r.by_host[k] || { human: 0, bot: 0 };
+  }
+  target[kind] = Number(target[kind] || 0) + 1;
+}
+
+function refererLandingsView(dailyMap, now) {
+  const end = new Date(now ? new Date(now) : new Date());
+  const pair = (v) => ({ human: Number(v?.human || 0), bot: Number(v?.bot || 0) });
+  const add = (t, v) => {
+    t.human += v.human;
+    t.bot += v.bot;
+  };
+  const out = { window_days: 30, direct: pair(), internal: pair(), by_host: {}, daily: [] };
+  for (let i = 29; i >= 0; i--) {
+    const date = new Date(end.getTime() - i * 86400000).toISOString().slice(0, 10);
+    const r = (dailyMap && dailyMap[date] && dailyMap[date].referer_landings) || {};
+    const row = { date, direct: pair(r.direct), internal: pair(r.internal), by_host: {} };
+    for (const h of Object.keys(r.by_host || {}).sort()) {
+      row.by_host[h] = pair(r.by_host[h]);
+      add((out.by_host[h] = out.by_host[h] || pair()), row.by_host[h]);
+    }
+    add(out.direct, row.direct);
+    add(out.internal, row.internal);
+    out.daily.push(row);
+  }
+  return out;
+}
+
 const UTM_MAPS = ["by_source", "by_medium", "by_campaign", "directory_by_source"];
 
 // Attributed landings (src or utm_source) by source, utm_medium and utm_campaign, human/bot split.
@@ -257,6 +323,7 @@ export async function recordPageViewMetric(env, request, { now } = {}) {
   const day = ensureDayBucket(state, today);
   const attribution = attributionFromUrl(request.url);
   if (attribution.attributed) bumpUtmLanding(day, attribution, isBot);
+  bumpRefererLanding(day, refererLandingHost(request), isBot);
   if (isBot) {
     state.page_view_bot = Number(state.page_view_bot || 0) + 1;
     day.page_view_bot = Number(day.page_view_bot || 0) + 1;
@@ -595,6 +662,7 @@ export async function getPublicMetrics(env, { now } = {}) {
     awaken_ref_clicks: Number(state.awaken_ref_clicks || 0),
     // All stored days (up to 365) of landings carrying src or utm_source, human/bot split.
     utm_landings: utmView(Object.values(dailyMap).map((d) => d?.utm_landings)),
+    referer_landings_utc: refererLandingsView(dailyMap, now),
     daily,
     updated_at: state.updated_at || new Date().toISOString()
   };
