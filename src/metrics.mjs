@@ -46,6 +46,7 @@ function ensureDayBucket(state, dateKey) {
       page_view_bot: 0,
       by_src: {},
       referrers: {},
+      utm_landings: {},
       sample_view: 0,
       sample_view_bot: 0,
       own_wallet_preview: 0,
@@ -110,14 +111,73 @@ export function sanitizeSrc(value) {
   return v || null;
 }
 
+// UTM values: lowercase, [a-z0-9.-] only, at most 40 chars, otherwise "other".
+export function normalizeUtm(value) {
+  const v = String(value ?? "").trim().toLowerCase();
+  return /^[a-z0-9.-]{1,40}$/.test(v) ? v : "other";
+}
+
+/** src, utm_medium, utm_campaign from a URL. src wins; utm_source is used only when src is absent. */
+export function attributionFromUrl(urlString) {
+  try {
+    const q = new URL(urlString).searchParams;
+    const src = sanitizeSrc(q.get("src"));
+    const utm = q.get("utm_source");
+    const out = { src: src || (utm ? normalizeUtm(utm) : "(none)"), attributed: Boolean(src || utm) };
+    if (q.get("utm_medium")) out.medium = normalizeUtm(q.get("utm_medium"));
+    if (q.get("utm_campaign")) out.campaign = normalizeUtm(q.get("utm_campaign"));
+    return out;
+  } catch {
+    return { src: "(none)", attributed: false };
+  }
+}
+
 /** ?src= (preferred) or ?utm_source= from a URL string; "(none)" when absent. */
 export function srcFromUrl(urlString) {
-  try {
-    const u = new URL(urlString);
-    return sanitizeSrc(u.searchParams.get("src") || u.searchParams.get("utm_source")) || "(none)";
-  } catch {
-    return "(none)";
+  return attributionFromUrl(urlString).src;
+}
+
+const UTM_MAPS = ["by_source", "by_medium", "by_campaign", "directory_by_source"];
+
+// Attributed landings (src or utm_source) by source, utm_medium and utm_campaign, human/bot split.
+function bumpUtmLanding(day, { src, medium, campaign }, isBot) {
+  if (!day.utm_landings || typeof day.utm_landings !== "object") day.utm_landings = {};
+  const u = day.utm_landings;
+  const kind = isBot ? "bot" : "human";
+  const bump = (name, key) => {
+    if (!u[name] || typeof u[name] !== "object") u[name] = {};
+    const k = capKey(u[name], key);
+    u[name][k] = u[name][k] || { human: 0, bot: 0 };
+    u[name][k][kind] = Number(u[name][k][kind] || 0) + 1;
+  };
+  bump("by_source", src);
+  bump("by_medium", medium || "(none)");
+  bump("by_campaign", campaign || "(none)");
+  if (medium === "directory") bump("directory_by_source", src);
+}
+
+function utmView(list) {
+  const maps = Object.fromEntries(UTM_MAPS.map((n) => [n, {}]));
+  for (const u of list) {
+    for (const n of UTM_MAPS) {
+      for (const [k, v] of Object.entries(u?.[n] || {})) {
+        const t = (maps[n][k] ||= { human: 0, bot: 0 });
+        t.human += Number(v?.human || 0);
+        t.bot += Number(v?.bot || 0);
+      }
+    }
   }
+  const dir = Object.values(maps.directory_by_source);
+  return {
+    by_source: maps.by_source,
+    by_medium: maps.by_medium,
+    by_campaign: maps.by_campaign,
+    directory: {
+      human: dir.reduce((n, v) => n + v.human, 0),
+      bot: dir.reduce((n, v) => n + v.bot, 0),
+      by_source: maps.directory_by_source
+    }
+  };
 }
 
 /** src for an API event: explicit body src, else ?src= on the page URL carried in Referer. */
@@ -195,13 +255,15 @@ export async function recordPageViewMetric(env, request, { now } = {}) {
   const today = utcDateKey(now);
   materializeDays(state, today);
   const day = ensureDayBucket(state, today);
+  const attribution = attributionFromUrl(request.url);
+  if (attribution.attributed) bumpUtmLanding(day, attribution, isBot);
   if (isBot) {
     state.page_view_bot = Number(state.page_view_bot || 0) + 1;
     day.page_view_bot = Number(day.page_view_bot || 0) + 1;
   } else {
     state.page_view = Number(state.page_view || 0) + 1;
     day.page_view = Number(day.page_view || 0) + 1;
-    bumpSrc(day, srcFromUrl(request.url), "page_view");
+    bumpSrc(day, attribution.src, "page_view");
     if (!day.referrers || typeof day.referrers !== "object") day.referrers = {};
     const host = capKey(day.referrers, referrerHost(request));
     day.referrers[host] = Number(day.referrers[host] || 0) + 1;
@@ -472,7 +534,8 @@ function dayView(date, d, backfilled) {
     diff_runs_bot: Number(d.diff_runs_bot || 0),
     awaken_ref_clicks: Number(d.awaken_ref_clicks || 0),
     by_src: bySrc,
-    referrers: { ...(d.referrers || {}) }
+    referrers: { ...(d.referrers || {}) },
+    utm_landings: utmView([d.utm_landings])
   };
 }
 
@@ -530,6 +593,8 @@ export async function getPublicMetrics(env, { now } = {}) {
     diff_runs_human: Number(state.diff_runs_human || 0),
     diff_runs_bot: Number(state.diff_runs_bot || 0),
     awaken_ref_clicks: Number(state.awaken_ref_clicks || 0),
+    // All stored days (up to 365) of landings carrying src or utm_source, human/bot split.
+    utm_landings: utmView(Object.values(dailyMap).map((d) => d?.utm_landings)),
     daily,
     updated_at: state.updated_at || new Date().toISOString()
   };
