@@ -24,17 +24,13 @@ Hyperliquid tax history CSV exporter, truncation auditor, and browser-only 2026 
    - Runs 100% locally in the browser — uploaded CSV files never leave the user's device.
    - 2-tier matching (lot-level `±1 day` UTC/EST + `±0.1%` qty + per-asset aggregate).
    - Flags **Box 9 noncovered / blank basis**, **Box 11a stablecoin aggregate gaps**, **fee-spread proceeds deltas**, and **orphan 1099-DA disposals** for user/CPA review.
-4. **Pricing & x402 / Base USDC Payment (`src/x402.mjs`)**
-   - **Free preview:** Summary + truncation audit + first 25 rows of all 4 CSV formats (`GET /api/preview`).
-   - **Full export (all 4 formats):** 5.00 USDC on Base (`eip155:8453`) via x402 or auto-detected plain USDC transfer to `0x9bf9be52795B16B15984Cb031bA26A8718a05737` (`GET /api/export`, `GET /api/payment/check`). Buyer pays gas.
-   - Supports Base Sepolia (`eip155:84532`) end-to-end testing when `X402_TESTNET=true`.
+4. Paid downloads are closed.
 
 ## Architecture Choice: Server-Side Pagination in Cloudflare Pages Functions
 
 Pagination runs server-side in Cloudflare Pages Functions (`/api/preview` and `/api/export`) with explicit page caps (`12` fill pages / `20` funding pages / `10` ledger pages) and polite inter-page pacing (`120ms`) + exponential backoff on HTTP `429`.
 
 **Why server-side instead of browser-only for Hyperliquid:**
-- Enables genuine x402 HTTP `402 Payment Required` programmatic API access (`GET /api/export`) without exposing full unpurchased CSVs in browser memory.
 - Keeps Hyperliquid's ~10k rolling fill window (at most ~6–11 pages) comfortably within Cloudflare Workers' subrequest budget while keeping the 2026 Form 1099-DA diff checker 100% browser-side for zero-PII privacy.
 
 ## Scope Exclusions (v1)
