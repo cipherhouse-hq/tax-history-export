@@ -11,39 +11,11 @@ import {
 const state = {
   previewData: null,
   activeFormat: "koinly",
-  selectedPayChain: "base",
   sampleViewTracked: false,
-  payStepTracked: false,
-  preferArbitrumTracked: false,
-  preferCardTracked: false,
-  unlockedBundle: null,
   diffReport: null,
   diffUploadedOwnCsv: false,
   csv1099DaText: "",
   csvTaxAppText: ""
-};
-
-const DEFAULT_PAY_CHAINS = {
-  base: {
-    chain: "base",
-    chainLabel: "Base Mainnet",
-    shortLabel: "Base",
-    network: "eip155:8453",
-    asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-    payTo: "0x9bf9be52795B16B15984Cb031bA26A8718a05737",
-    explorerBaseUrl: "https://basescan.org",
-    supportsX402: true
-  },
-  arbitrum: {
-    chain: "arbitrum",
-    chainLabel: "Arbitrum One",
-    shortLabel: "Arbitrum",
-    network: "eip155:42161",
-    asset: "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
-    payTo: "0x9bf9be52795B16B15984Cb031bA26A8718a05737",
-    explorerBaseUrl: "https://arbiscan.io",
-    supportsX402: false
-  }
 };
 
 const $ = (id) => document.getElementById(id);
@@ -523,75 +495,6 @@ function renderPreviewTable(format) {
   }
 }
 
-function getSelectedChainConfig(chain = state.selectedPayChain) {
-  const pricing = state.previewData?.pricing;
-  const fromApi = pricing?.chains?.[chain];
-  const fallback = DEFAULT_PAY_CHAINS[chain] || DEFAULT_PAY_CHAINS.base;
-  if (fromApi) {
-    return { ...fallback, ...fromApi };
-  }
-  if (chain === "base" && pricing) {
-    return {
-      ...fallback,
-      chainLabel: pricing.chainLabel || fallback.chainLabel,
-      network: pricing.network || fallback.network,
-      asset: pricing.asset || fallback.asset,
-      payTo: pricing.payTo || fallback.payTo,
-      explorerBaseUrl: pricing.basescanBaseUrl || fallback.explorerBaseUrl
-    };
-  }
-  return fallback;
-}
-
-function updatePayPanelPricing(pricing) {
-  const chain = state.selectedPayChain === "arbitrum" ? "arbitrum" : "base";
-  const cfg = getSelectedChainConfig(chain);
-
-  const tabsEl = $("pay-chain-tabs");
-  if (tabsEl) {
-    tabsEl.querySelectorAll("[data-pay-chain]").forEach((btn) => {
-      const isSelected = btn.getAttribute("data-pay-chain") === chain;
-      btn.classList.toggle("active", isSelected);
-      btn.setAttribute("aria-checked", isSelected ? "true" : "false");
-    });
-  }
-
-  const gasEl = $("pay-gas-notes");
-  if (gasEl) {
-    if (chain === "base") {
-      gasEl.innerHTML =
-        `<p class="pay-gas-line">Sending by hand: a small gas fee in ETH on Base.</p>` +
-        `<p class="pay-gas-line">Paying from an x402 client: no ETH needed, you only sign (via /api/export for agents and x402 clients).</p>`;
-    } else {
-      gasEl.innerHTML =
-        `<p class="pay-gas-line">Sending by hand: a small gas fee in ETH on Arbitrum One.</p>`;
-    }
-  }
-
-  const step1El = $("pay-step-1-head");
-  const netEl = $("pay-network-label");
-  const toEl = $("pay-to-addr");
-  const assetEl = $("pay-asset-addr");
-  const optADesc = $("pay-option-a-desc");
-  const optBDesc = $("pay-option-b-desc");
-  const txInput = $("tx-hash-input");
-
-  const displayName = chain === "arbitrum" ? "Arbitrum One" : (pricing?.isTestnet ? cfg.chainLabel : "Base");
-  if (step1El) step1El.textContent = `Send exactly 5.00 USDC on ${displayName}`;
-  if (netEl) netEl.textContent = `${cfg.chainLabel} (${cfg.network})`;
-  if (toEl) toEl.textContent = cfg.payTo;
-  if (assetEl) assetEl.textContent = cfg.asset;
-  if (optADesc) {
-    optADesc.textContent = `Enter the wallet address that sent 5.00 USDC on ${displayName} (detected within 60 minutes, no memo needed).`;
-  }
-  if (optBDesc) {
-    optBDesc.textContent = `Paste a confirmed ${displayName} transaction hash to unlock all 5 full CSV files immediately.`;
-  }
-  if (txInput) {
-    txInput.placeholder = chain === "arbitrum" ? "0x... Arbitrum tx hash" : "0x... Base tx hash";
-  }
-}
-
 async function runPreview(address, year) {
   const btn = $("preview-btn");
   const errEl = $("preview-error");
@@ -609,11 +512,7 @@ async function runPreview(address, year) {
     }
 
     state.previewData = data;
-    state.unlockedBundle = null;
     hideEl($("empty-sample"));
-    hideEl($("unlocked-downloads"));
-    hideEl($("pay-status-banner"));
-    hideEl($("pay-step-panel"));
 
     const outcome = decidePreviewOutcome(data.address || address);
     applySampleBannerState($("sample-banner"), outcome.showSampleBanner);
@@ -625,7 +524,6 @@ async function runPreview(address, year) {
     renderTruncationBanner(data.truncation, data.summary);
     renderSummaryMetrics(data.summary);
     renderPreviewTable(state.activeFormat);
-    updatePayPanelPricing(data.pricing);
 
     $("preview-results").classList.remove("hidden");
   } catch (err) {
@@ -636,87 +534,6 @@ async function runPreview(address, year) {
   } finally {
     btn.disabled = false;
     btn.textContent = "Run free preview";
-  }
-}
-
-async function fetchPaidBundle(paymentHeaderValue, chain = state.selectedPayChain) {
-  if (!state.previewData) return;
-  const cfg = getSelectedChainConfig(chain);
-  const statusEl = $("pay-status-banner");
-  statusEl.className = "status-line";
-  statusEl.textContent = `Verifying ${cfg.chainLabel} USDC payment and generating all 5 full CSV files...`;
-  statusEl.classList.remove("hidden");
-
-  const { address, year } = state.previewData;
-  try {
-    const res = await fetch(
-      `/api/export?address=${encodeURIComponent(address)}&year=${encodeURIComponent(year)}&format=all&chain=${encodeURIComponent(cfg.chain)}`,
-      {
-        headers: {
-          "X-PAYMENT": paymentHeaderValue
-        }
-      }
-    );
-    const data = await res.json();
-    if (!res.ok) {
-      statusEl.className = "status-line status-error";
-      statusEl.textContent = data.error || data.reason || `Payment verification failed (HTTP ${res.status})`;
-      return;
-    }
-
-    state.unlockedBundle = data;
-    hideEl(statusEl);
-
-    const explorerBase = cfg.explorerBaseUrl || state.previewData.pricing?.basescanBaseUrl || "https://basescan.org";
-    const txHash = data.payment?.txHash || "";
-    const txLink = txHash
-      ? `<a class="mono" href="${explorerBase}/tx/${txHash}" target="_blank" rel="noopener noreferrer">${txHash.slice(0, 14)}...${txHash.slice(-8)}</a>`
-      : "confirmed";
-
-    $("unlocked-receipt-banner").innerHTML =
-      `Payment confirmed on ${escapeHtml(cfg.chainLabel)} (${txLink}). All 5 full CSV files are ready below. For Awaken, import Awaken Perpetuals via General Perpetuals and Awaken Transfers via Hyperliquid CSV.`;
-
-    const labels = {
-      koinly: "Download Koinly Universal CSV",
-      awaken: "Download Awaken Perpetuals CSV",
-      awaken_standard: "Download Awaken Transfers CSV",
-      cointracker: "Download CoinTracker CSV",
-      generic: "Download Generic CSV"
-    };
-
-    const grid = $("full-download-buttons");
-    grid.innerHTML = Object.entries(data.files)
-      .map(
-        ([fmt, file]) => `
-        <button type="button" class="btn btn-primary" data-download-full="${fmt}">
-          ${labels[fmt] || fmt} (${fmtInt(file.rowCount)} rows)
-        </button>`
-      )
-      .join("");
-
-    grid.querySelectorAll("[data-download-full]").forEach((b) => {
-      b.addEventListener("click", () => {
-        const fmt = b.getAttribute("data-download-full");
-        const f = state.unlockedBundle?.files?.[fmt];
-        if (f) downloadTextFile(f.filename, f.csv);
-      });
-    });
-
-    const unlockedEl = $("unlocked-downloads");
-    let refEl = $("awaken-export-referral");
-    if (!refEl) {
-      refEl = document.createElement("p");
-      refEl.id = "awaken-export-referral";
-      refEl.className = "hint-line";
-      refEl.style.marginTop = "12px";
-      unlockedEl.appendChild(refEl);
-    }
-    refEl.innerHTML = AWAKEN_REFERRAL_HTML;
-
-    unlockedEl.classList.remove("hidden");
-  } catch (err) {
-    statusEl.className = "status-line status-error";
-    statusEl.textContent = err instanceof Error ? err.message : String(err);
   }
 }
 
@@ -873,84 +690,6 @@ if (previewForm) {
         // Clipboard unavailable
       }
     });
-  });
-
-  $("open-pay-step-btn").addEventListener("click", () => {
-    $("pay-step-panel").classList.remove("hidden");
-    updatePayPanelPricing(state.previewData?.pricing);
-    if (!state.payStepTracked) {
-      state.payStepTracked = true;
-      trackMetricEvent("pay_step_view");
-    }
-  });
-
-  $("pay-chain-tabs")?.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-pay-chain]");
-    if (!btn) return;
-    const nextChain = btn.getAttribute("data-pay-chain");
-    if (nextChain !== "base" && nextChain !== "arbitrum") return;
-    state.selectedPayChain = nextChain;
-    updatePayPanelPricing(state.previewData?.pricing);
-    hideEl($("pay-status-banner"));
-    if (nextChain === "arbitrum" && !state.preferArbitrumTracked) {
-      state.preferArbitrumTracked = true;
-      trackMetricEvent("prefer_arbitrum_usdc");
-    }
-  });
-
-  $("prefer-card-btn")?.addEventListener("click", () => {
-    $("prefer-card-reply")?.classList.remove("hidden");
-    if (!state.preferCardTracked) {
-      state.preferCardTracked = true;
-      trackMetricEvent("prefer_card_fiat");
-    }
-  });
-
-  $("check-payer-btn").addEventListener("click", async () => {
-    const payer = $("payer-address-input").value.trim();
-    const statusEl = $("pay-status-banner");
-    const cfg = getSelectedChainConfig(state.selectedPayChain);
-    if (!/^0x[0-9a-fA-F]{40}$/.test(payer)) {
-      statusEl.className = "status-line status-error";
-      statusEl.textContent = "Enter a valid 42-character sending 0x wallet address.";
-      statusEl.classList.remove("hidden");
-      return;
-    }
-
-    statusEl.className = "status-line";
-    statusEl.textContent = `Checking ${cfg.chainLabel} RPC for a confirmed 5.00 USDC transfer from your wallet...`;
-    statusEl.classList.remove("hidden");
-
-    try {
-      const res = await fetch(
-        `/api/payment/check?payer=${encodeURIComponent(payer)}&chain=${encodeURIComponent(cfg.chain)}`
-      );
-      const data = await res.json();
-      if (!res.ok || !data.found) {
-        statusEl.className = "status-line status-warn";
-        statusEl.textContent = data.reason || data.error || "No matching 5.00 USDC transfer found yet.";
-        return;
-      }
-      const headerPrefix = cfg.chain === "arbitrum" ? "arbitrum:tx:" : "tx:";
-      await fetchPaidBundle(`${headerPrefix}${data.txHash}`, cfg.chain);
-    } catch (err) {
-      statusEl.className = "status-line status-error";
-      statusEl.textContent = err instanceof Error ? err.message : String(err);
-    }
-  });
-
-  $("verify-tx-btn").addEventListener("click", async () => {
-    const txHash = $("tx-hash-input").value.trim();
-    const statusEl = $("pay-status-banner");
-    const cfg = getSelectedChainConfig(state.selectedPayChain);
-    if (!/^0x[0-9a-fA-F]{64}$/.test(txHash)) {
-      statusEl.className = "status-line status-error";
-      statusEl.textContent = `Enter a valid 66-character ${cfg.chainLabel} transaction hash (0x...).`;
-      statusEl.classList.remove("hidden");
-      return;
-    }
-    const headerPrefix = cfg.chain === "arbitrum" ? "arbitrum:tx:" : "tx:";
-    await fetchPaidBundle(`${headerPrefix}${txHash}`, cfg.chain);
   });
 
   const initialIntent = getInitialPreviewIntent(window.location.search, $("hl-year")?.value || "2026");

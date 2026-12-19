@@ -11,6 +11,7 @@ import {
 import { hasConsumedPaymentTx, recordPaySuccessMetric } from "./metrics.mjs";
 import {
   FULL_EXPORT_PRICING,
+  PAYMENTS_CLOSED,
   buildPaymentRequiredResponse,
   getChainPaymentConfig,
   getX402Config,
@@ -42,12 +43,17 @@ export function optionsResponse() {
   return new Response(null, { status: 204, headers: CORS_HEADERS });
 }
 
-export async function handlePaidExport(context, { fetchFn = fetch } = {}) {
+export function paymentsClosedResponse() {
+  return jsonResponse({ error: "Paid downloads are closed." }, 503, { "Cache-Control": "no-store" });
+}
+
+export async function handlePaidExport(context, { fetchFn = fetch, paymentsClosed = PAYMENTS_CLOSED } = {}) {
   const { request, env } = context;
   if (request.method === "OPTIONS") return optionsResponse();
   if (request.method !== "GET" && request.method !== "HEAD") {
     return jsonResponse({ error: "Method Not Allowed. Use GET." }, 405);
   }
+  if (paymentsClosed) return paymentsClosedResponse();
 
   const url = new URL(request.url);
   const address = (url.searchParams.get("address") || "").trim();

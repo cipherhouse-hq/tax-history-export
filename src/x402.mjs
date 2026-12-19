@@ -1,3 +1,6 @@
+// Owner decision 2026-12-19: paid downloads are closed, the free preview stays.
+export const PAYMENTS_CLOSED = true;
+
 export const X402_CONFIG = Object.freeze({
   version: 2,
   chain: "base",
@@ -829,7 +832,7 @@ export async function settleX402Payment(verification, fetchFn = fetch) {
   }
 }
 
-export function buildX402DiscoveryManifest(origin, env = {}) {
+export function buildX402DiscoveryManifest(origin, env = {}, { paymentsClosed = PAYMENTS_CLOSED } = {}) {
   const cfg = getX402Config(env);
   return {
     x402Version: cfg.version,
@@ -841,8 +844,8 @@ export function buildX402DiscoveryManifest(origin, env = {}) {
     network: cfg.network,
     chainId: cfg.chainId,
     asset: cfg.asset,
-    payTo: cfg.payTo,
-    endpoints: [
+    ...(paymentsClosed ? {} : { payTo: cfg.payTo }),
+    endpoints: paymentsClosed ? [] : [
       {
         path: FULL_EXPORT_PRICING.path,
         method: "GET",

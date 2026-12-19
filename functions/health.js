@@ -1,5 +1,5 @@
 import { jsonResponse, optionsResponse } from "../src/http.mjs";
-import { FULL_EXPORT_PRICING, getX402Config } from "../src/x402.mjs";
+import { getX402Config } from "../src/x402.mjs";
 
 export async function onRequest(context) {
   const { request, env } = context;
@@ -12,8 +12,6 @@ export async function onRequest(context) {
     network: cfg.network,
     chainLabel: cfg.chainLabel,
     isTestnet: cfg.isTestnet,
-    payTo: cfg.payTo,
-    priceUsdc: FULL_EXPORT_PRICING.priceUsd,
     timestampUtc: new Date().toISOString()
   });
 }

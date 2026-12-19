@@ -1,7 +1,8 @@
 import { isValidEvmAddress } from "../../../src/hyperliquid.mjs";
-import { jsonResponse, optionsResponse } from "../../../src/http.mjs";
+import { jsonResponse, optionsResponse, paymentsClosedResponse } from "../../../src/http.mjs";
 import {
   FULL_EXPORT_PRICING,
+  PAYMENTS_CLOSED,
   PLAIN_TRANSFER_WINDOW_SECONDS,
   SUPPORTED_PAYMENT_CHAINS,
   findRecentUsdcTransfer,
@@ -12,12 +13,13 @@ import {
  * Memo-less plain USDC transfer auto-detection endpoint.
  * GET /api/payment/check?payer=0x...&chain=base|arbitrum
  */
-export async function onRequest(context) {
+export async function onRequest(context, { paymentsClosed = PAYMENTS_CLOSED } = {}) {
   const { request, env } = context;
   if (request.method === "OPTIONS") return optionsResponse();
   if (request.method !== "GET") {
     return jsonResponse({ error: "Method Not Allowed. Use GET." }, 405);
   }
+  if (paymentsClosed) return paymentsClosedResponse();
 
   const url = new URL(request.url);
   const payer = (url.searchParams.get("payer") || "").trim();

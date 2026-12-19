@@ -6,7 +6,6 @@ import {
 } from "../../src/hyperliquid.mjs";
 import { jsonResponse, optionsResponse } from "../../src/http.mjs";
 import { recordPreviewMetric } from "../../src/metrics.mjs";
-import { ARBITRUM_CONFIG, FULL_EXPORT_PRICING, getX402Config } from "../../src/x402.mjs";
 
 /**
  * Free preview endpoint:
@@ -57,7 +56,6 @@ export async function onRequest(context) {
   }
 
   const previews = buildPreviewExports(history, 25);
-  const cfg = getX402Config(env);
 
   const dailyCounts = new Map();
   for (const f of history.fills) {
@@ -88,40 +86,7 @@ export async function onRequest(context) {
       truncation: history.truncation,
       pagination: history.pagination,
       dailyFills,
-      previews,
-      pricing: {
-        priceUsdc: FULL_EXPORT_PRICING.priceUsd,
-        amountRaw: FULL_EXPORT_PRICING.amount,
-        network: cfg.network,
-        chainId: cfg.chainId,
-        chainLabel: cfg.chainLabel,
-        asset: cfg.asset,
-        payTo: cfg.payTo,
-        isTestnet: cfg.isTestnet,
-        basescanBaseUrl: cfg.basescanBaseUrl,
-        chains: {
-          base: {
-            chain: "base",
-            chainLabel: cfg.chainLabel,
-            network: cfg.network,
-            chainId: cfg.chainId,
-            asset: cfg.asset,
-            payTo: cfg.payTo,
-            explorerBaseUrl: cfg.explorerBaseUrl || cfg.basescanBaseUrl,
-            supportsX402: true
-          },
-          arbitrum: {
-            chain: "arbitrum",
-            chainLabel: ARBITRUM_CONFIG.chainLabel,
-            network: ARBITRUM_CONFIG.network,
-            chainId: ARBITRUM_CONFIG.chainId,
-            asset: ARBITRUM_CONFIG.asset,
-            payTo: ARBITRUM_CONFIG.payTo,
-            explorerBaseUrl: ARBITRUM_CONFIG.explorerBaseUrl,
-            supportsX402: false
-          }
-        }
-      }
+      previews
     },
     200,
     { "Cache-Control": "no-store" }

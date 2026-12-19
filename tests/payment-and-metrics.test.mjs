@@ -427,7 +427,7 @@ test("Arbitrum rejects wrong amount, expired window, wrong USDC contract, and un
   const badCheckRes = await checkHandler({
     request: new Request(`https://example.com/api/payment/check?payer=${payer}&chain=polygon`),
     env: {}
-  });
+  }, { paymentsClosed: false });
   assert.equal(badCheckRes.status, 400);
 
   // 6. Chain mismatch between query and X-PAYMENT header rejected
@@ -481,7 +481,7 @@ test("handlePaidExport prevents double-unlock and records pay_success with chain
   const req1 = new Request(exportUrl, {
     headers: { "X-PAYMENT": `arbitrum:tx:${txHash}` }
   });
-  const res1 = await handlePaidExport({ request: req1, env: {} }, { fetchFn: mockFetch });
+  const res1 = await handlePaidExport({ request: req1, env: {} }, { fetchFn: mockFetch, paymentsClosed: false });
   assert.equal(res1.status, 200);
   const body1 = await res1.json();
   assert.equal(body1.payment.chain, "arbitrum");
@@ -492,7 +492,7 @@ test("handlePaidExport prevents double-unlock and records pay_success with chain
   const req2 = new Request(exportUrl, {
     headers: { "X-PAYMENT": `arbitrum:tx:${txHash}` }
   });
-  const res2 = await handlePaidExport({ request: req2, env: {} }, { fetchFn: mockFetch });
+  const res2 = await handlePaidExport({ request: req2, env: {} }, { fetchFn: mockFetch, paymentsClosed: false });
   assert.equal(res2.status, 402);
   const body2 = await res2.json();
   assert.match(body2.error, /already been used/i);
