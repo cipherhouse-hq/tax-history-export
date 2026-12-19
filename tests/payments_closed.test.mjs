@@ -40,9 +40,9 @@ test("no page, manifest or health answer carries pay data", async () => {
     const res = await handler({ request: new Request(`https://example.com${path}`), env: {} });
     assert.doesNotMatch(await res.text(), PAY_TO, path);
   }
-  for (const file of ["index.html", "app.js", "diff.html"]) {
+  for (const file of ["index.html", "app.js", "diff.html", "terms.html"]) {
     const text = readFileSync(new URL(`../public/${file}`, import.meta.url), "utf8");
     assert.doesNotMatch(text, PAY_TO, file);
-    assert.doesNotMatch(text, /"offers"|Pay 5 USDC/, file);
+    assert.doesNotMatch(text, /"offers"|\b5(\.00)? USDC on Base|Pay 5 USDC/, file);
   }
 });
